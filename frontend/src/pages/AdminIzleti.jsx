@@ -104,7 +104,7 @@ export default function AdminIzleti() {
     }
 
     function promijeniPolje(event) {
-        const {ime, value} = event.targer;
+        const {name , value} = event.targer;
         setObrazac((prethodni) => ({
             ...prethodni,
             [name]: value,
@@ -112,7 +112,7 @@ export default function AdminIzleti() {
     }
 
     async function spremi(event) {
-        event.preventDeafult();
+        event.preventDefault();
         if (zakljucano.current) return;
 
         const podaci = {

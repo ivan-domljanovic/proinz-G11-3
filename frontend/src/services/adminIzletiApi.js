@@ -57,3 +57,4 @@ export function obrisiIzlet(id){
         method:"DELETE"
     })
 }
+
