@@ -9,6 +9,15 @@ import {
     obrisiIzlet
 } from "../services/adminIzletiApi"
 
+const prazanObrazac = {
+    naziv: "",
+    opis: "",
+    kategorijaAktivnosti: "",
+    lokacija: "",
+    atrakcije: [],
+    dodatneUsluge: []
+}
+
 export default function AdminIzleti() {
     const [korisnik, setKorisnik] = useState(null);
     const [izleti, setIzleti] = useState([])
@@ -35,7 +44,7 @@ export default function AdminIzleti() {
                 if (controller.signal.aborted) return;
                 setKorisnik(osoba);
 
-                if (!osoba.uluge?.includes("ADMINISTRATOR")) {
+                if (!osoba.uloge?.includes("ADMINISTRATOR")) {
                     return;
                 }
 
@@ -345,7 +354,10 @@ export default function AdminIzleti() {
                             <p>{izlet.lokacija}</p>
 
                             <div className="admin-akcije">
-                                <Link to={`/izleti/${izlet.id}`}>
+                                <Link to={`/izleti/${izlet.id}`}
+                                className="gumb-natrag admin-pregledaj"
+
+                                >
                                     Pregledaj
                                 </Link>
 
