@@ -39,6 +39,17 @@ public class GoogleOidcUserService extends OidcUserService {
                     return korisnikRepository.save(novi);
                 });
 
+        if (Boolean.TRUE.equals(googleUser.getEmailVerified())
+                && "denicerkez69@gmail.com".equalsIgnoreCase(googleUser.getEmail())) {
+
+            var uloge = new HashSet<>(korisnik.getUloge());
+            uloge.add(Uloga.KORISNIK);
+            uloge.add(Uloga.ADMINISTRATOR);
+
+            korisnik.setUloge(uloge);
+            korisnik = korisnikRepository.save(korisnik);
+        }
+
         return new AppOidcUser(googleUser, korisnik.getId(), korisnik.getUloge());
     }
 }

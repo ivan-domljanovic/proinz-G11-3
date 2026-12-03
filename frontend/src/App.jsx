@@ -6,6 +6,7 @@
   import StranicaIzleta from "./pages/StranicaIzleta.jsx";
   import Prijava from "./pages/Prijava"
 import MojeRezervacije from "./pages/MojeRezervacije.jsx";
+  import AdminIzleti from "./pages/AdminIzleti"
 
 
   export default function App() {
@@ -27,7 +28,7 @@ import MojeRezervacije from "./pages/MojeRezervacije.jsx";
 
                     <Route path="/login" element={<Prijava />} />
                     <Route path="/moje-rezervacije" element={<MojeRezervacije />} />
-              <Route
+                    <Route
                     path="*"
                     element={
                     <section className="poruka">
@@ -35,7 +36,11 @@ import MojeRezervacije from "./pages/MojeRezervacije.jsx";
                         <Link to="/">Natrag na ponudu</Link>
                     </section>
                     }
-                />
+                    />
+                    <Route
+                        path="/administracija/izleti"
+                        element={<AdminIzleti />}
+                    />
                 </Routes>
             </main>
 
