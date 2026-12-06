@@ -36,8 +36,8 @@ export function dohvatiPonuduZaUpravljanje(signal) {
     return zahtjev("/api/izleti", { signal });
 }
 
-export function dohvatiIzletZaUpravljanje(id) {
-    return zahtjev(`/api/izleti/${encodeURIComponent(id)}`);
+export function dohvatiIzletZaUpravljanje(id, signal) {
+    return zahtjev(`/api/izleti/${encodeURIComponent(id)}`, { signal });
 }
 
 export function spremiIzlet(id,podaci){
@@ -58,3 +58,47 @@ export function obrisiIzlet(id){
     })
 }
 
+export function dohvatiTermineZaUpravljanje(izletId, signal) {
+    return zahtjev(`/api/izleti/${izletId}/termini`, { signal });
+}
+
+export function spremiTermin(id, podaci) {
+    return zahtjev(
+        id == null ? "/api/termini" : `/api/termini/${id}`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(podaci),
+        }
+    );
+}
+
+export function obrisiTermin(id) {
+    return zahtjev(`/api/termini/${id}`, {
+        method: "DELETE",
+    });
+}
+
+
+export function dohvatiAtrakcije(signal) {
+    return zahtjev("/api/atrakcije", { signal });
+}
+
+export function dohvatiDodatneUsluge(signal) {
+    return zahtjev("/api/dodatne-usluge", { signal });
+}
+
+export function kreirajDodatnuUslugu(podaci) {
+    return zahtjev("/api/dodatne-usluge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(podaci),
+    });
+}
+
+export async function spremiDodatneUslugeIzleta(id, dodatneUsluge) {
+    const { naziv, opis, kategorijaAktivnosti, lokacija } = await dohvatiIzletZaUpravljanje(id);
+    return spremiIzlet(id, { naziv, opis, kategorijaAktivnosti, lokacija, dodatneUsluge });
+}

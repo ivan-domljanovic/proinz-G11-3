@@ -731,6 +731,7 @@ html {
 
 .admin-obrazac input,
 .admin-obrazac textarea,
+.admin-obrazac select,
 .admin-dohvat input {
   width: 100%;
   min-height: 44px;
@@ -1249,4 +1250,115 @@ html {
   text-align: center;
   font-weight: 600;
   font-size: 1.1rem;
+}
+
+.admin-upravljanje-terminima {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid #d5dfcf;
+}
+
+.admin-termini {
+  margin-top: 24px;
+}
+
+.admin-termini .admin-akcije h3 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.admin-termini h4 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+.admin-zaglavlje {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-zaglavlje .admin-akcije,
+.admin-termini > header {
+  margin-top: 0;
+}
+
+.admin-termini > header h2 {
+  margin: 0 auto 0 0;
+}
+
+.admin-obrazac fieldset.admin-odabir {
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d5dfcf;
+  border-radius: 10px;
+}
+
+.admin-odabir legend {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+.admin-unos-stavke {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.admin-unos-stavke button {
+  min-height: 44px;
+}
+
+.admin-prijedlozi,
+.admin-povezane-stavke {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-povezane-stavke li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f6f7f2;
+}
+
+.admin-odabir p,
+.admin-odabir .admin-akcije {
+  margin: 0;
+}
+
+@media (min-width: 700px) {
+  .admin-obrazac fieldset.admin-polja {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-polja > :is(.admin-siroko-polje, .admin-odabir, .admin-akcije) {
+    grid-column: 1 / -1;
+  }
+}
+
+
+.admin-obrazac .admin-polja > label {
+  align-self: start;
+  align-content: start;
+}
+
+
+.admin-termini .admin-polja > label > input {
+  box-sizing: border-box;
+  height: 48px;
+}
+
+
+.admin-termini .admin-polja > label > input.admin-zakljucano-polje {
+  border-color: #b42318;
+  background: #fff5f4;
+  cursor: not-allowed;
 }
