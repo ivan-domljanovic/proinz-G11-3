@@ -49,6 +49,28 @@
   box-shadow: 0 0 0 2px #176bc0;
 }
 
+.oznaka-atrakcije {
+  border: 2px solid #fff;
+  border-radius: 5px;
+  background: #975023;
+  box-shadow: 0 0 0 2px #703913;
+}
+
+.karta-atrakcije-prozor {
+  color: #203b32;
+  overflow-wrap: anywhere;
+}
+
+.karta-atrakcije-prozor p {
+  margin: 4px 0 0;
+}
+
+.karta-atrakcije-prozor section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dce2d8;
+}
+
 .karta-izleta-lokacija {
   display: flex;
   flex-wrap: wrap;
@@ -128,6 +150,20 @@
 .karta-izleta-kartice strong {
   font-size: 1.125rem;
   line-height: 1.35;
+}
+
+.karta-izleta-atrakcija {
+  padding: 2px 8px;
+  border: 1px solid #e1c4ad;
+  border-radius: 8px;
+  background: #f9eee5;
+  color: #703913;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.karta-izleta-atrakcija:hover {
+  background: #f0dfd1;
 }
 
 .karta-izleta-udaljenost {

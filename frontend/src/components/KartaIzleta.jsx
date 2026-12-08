@@ -19,6 +19,13 @@ const ikonaKorisnika = L.divIcon({
     iconAnchor: [9, 9],
 });
 
+const ikonaAtrakcije = L.divIcon({
+    className: "oznaka-atrakcije",
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    popupAnchor: [0, -9],
+});
+
 const greskeLokacije = {
     1: "Dopusti pristup lokaciji u postavkama preglednika pa pokušaj ponovno.",
     2: "Trenutačno nije moguće odrediti tvoju lokaciju.",
@@ -35,6 +42,30 @@ function prikaziUdaljenost(polozaj, odrediste) {
 function imaKoordinate({ latitude, longitude }) {
     return Number.isFinite(latitude) && Math.abs(latitude) <= 90
         && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
+}
+
+function sadrzajAtrakcija(atrakcije, polozaj) {
+    const sadrzaj = document.createElement("div");
+    sadrzaj.className = "karta-atrakcije-prozor";
+    for (const atrakcija of atrakcije) {
+        const redak = document.createElement("section");
+        const naslov = document.createElement("strong");
+        naslov.textContent = atrakcija.naziv;
+        redak.append(naslov);
+
+        if (atrakcija.opis) {
+            const opis = document.createElement("p");
+            opis.textContent = atrakcija.opis;
+            redak.append(opis);
+        }
+        if (polozaj) {
+            const udaljenost = document.createElement("p");
+            udaljenost.textContent = `Zračna udaljenost: ${prikaziUdaljenost(polozaj, [atrakcija.latitude, atrakcija.longitude])}`;
+            redak.append(udaljenost);
+        }
+        sadrzaj.append(redak);
+    }
+    return sadrzaj;
 }
 
 function grupirajIzlete(izleti) {
@@ -115,6 +146,7 @@ export default function KartaIzleta({ izleti }) {
         ? grupirajIzlete(prikazaniIzleti)
         : sviIzletiNaKarti, [prikazaniIzleti, samoRezervirani, sviIzletiNaKarti]);
     const aktivniOdabir = odabir?.lokacije === lokacije ? odabir : null;
+    const izletAtrakcija = aktivniOdabir?.izletAtrakcija;
     const udaljenost = aktivniOdabir && polozaj
         ? prikaziUdaljenost(polozaj, aktivniOdabir.lokacija.koordinate)
         : null;
@@ -217,6 +249,63 @@ export default function KartaIzleta({ izleti }) {
         return () => oznaka.remove();
     }, [polozaj]);
 
+    useEffect(() => {
+        if (!izletAtrakcija) return;
+
+        const karta = kartaRef.current;
+        const { lokacija } = aktivniOdabir;
+        const slojAtrakcija = L.layerGroup().addTo(karta);
+        const atrakcijePoLokaciji = new Map();
+        for (const atrakcija of izletAtrakcija.atrakcije ?? []) {
+            if (!imaKoordinate(atrakcija)) continue;
+
+            const koordinate = [atrakcija.latitude, atrakcija.longitude];
+            const kljuc = koordinate.join(",");
+            if (!atrakcijePoLokaciji.has(kljuc)) {
+                atrakcijePoLokaciji.set(kljuc, { koordinate, atrakcije: [] });
+            }
+            atrakcijePoLokaciji.get(kljuc).atrakcije.push(atrakcija);
+        }
+
+        const oznake = [];
+        for (const { koordinate, atrakcije } of atrakcijePoLokaciji.values()) {
+            const nazivi = atrakcije.map((atrakcija) => atrakcija.naziv).join(", ");
+            const oznaka = L.marker(koordinate, { icon: ikonaAtrakcije, title: nazivi, zIndexOffset: 100 })
+                .addTo(slojAtrakcija)
+                .bindPopup(() => sadrzajAtrakcija(atrakcije, polozaj), { autoPan: false, maxHeight: 150 });
+            const crta = L.polyline([], { color: "#975023", weight: 1.5, interactive: false }).addTo(slojAtrakcija);
+            oznake.push({ koordinate, oznaka, crta });
+        }
+
+        function rasporediOznake() {
+            const srediste = karta.project(lokacija.koordinate);
+            const razmak = 32;
+            for (const { koordinate, oznaka, crta } of oznake) {
+                const pomak = karta.project(koordinate).subtract(srediste);
+                const udaljenost = Math.hypot(pomak.x, pomak.y);
+                if (udaljenost >= razmak) {
+                    oznaka.setLatLng(koordinate);
+                    crta.setLatLngs([]);
+                    continue;
+                }
+
+                const odmak = udaljenost > 0 ? pomak.multiplyBy(razmak / udaljenost) : L.point(razmak, 0);
+                const prikazanaTocka = karta.unproject(srediste.add(odmak));
+                oznaka.setLatLng(prikazanaTocka);
+                crta.setLatLngs([koordinate, prikazanaTocka]);
+            }
+        }
+
+        rasporediOznake();
+        karta.on("zoomend", rasporediOznake);
+
+        return () => {
+            karta.off("zoomend", rasporediOznake);
+            karta.closePopup();
+            slojAtrakcija.remove();
+        };
+    }, [aktivniOdabir, izletAtrakcija, polozaj]);
+
     function prikaziMojuLokaciju() {
         if (!navigator.geolocation) {
             setPorukuLokacije("Lokacija nije dostupna u ovom pregledniku ili na ovoj adresi.");
@@ -248,7 +337,7 @@ export default function KartaIzleta({ izleti }) {
     }
 
     useLayoutEffect(() => {
-        if (!aktivniOdabir) return;
+        if (!aktivniOdabir || izletAtrakcija) return;
 
         const karta = kartaRef.current;
         const { lokacija, sadrzaj } = aktivniOdabir;
@@ -274,7 +363,7 @@ export default function KartaIzleta({ izleti }) {
         if (pomakX || pomakY) karta.panBy([pomakX, pomakY], { animate: false });
 
         return () => kartica.remove();
-    }, [aktivniOdabir, rezerviraniIzleti]);
+    }, [aktivniOdabir, izletAtrakcija, rezerviraniIzleti]);
 
     function filtrirajRezervirane(prikaziSamoRezervirane) {
         setOdabir(null);
@@ -307,7 +396,7 @@ export default function KartaIzleta({ izleti }) {
                         : "Provjera rezerviranih izleta…"}
                 </p>
             )}
-            {aktivniOdabir && createPortal(
+            {aktivniOdabir && !izletAtrakcija && createPortal(
                 <ul className="karta-izleta-kartice">
                     {aktivniOdabir.lokacija.izleti.map((izlet) => (
                         <li key={izlet.id}>
@@ -319,6 +408,19 @@ export default function KartaIzleta({ izleti }) {
                                 <span className="karta-izleta-udaljenost">
                                     Zračna udaljenost: {udaljenost}
                                 </span>
+                            )}
+                            {izlet.atrakcije?.some(imaKoordinate) && (
+                                <button type="button" className="karta-izleta-atrakcija"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        const koordinate = izlet.atrakcije
+                                            .filter(imaKoordinate)
+                                            .map(({ latitude, longitude }) => [latitude, longitude]);
+                                        kartaRef.current.fitBounds(koordinate, { padding: [48, 48], maxZoom: 16 });
+                                        setOdabir({ ...aktivniOdabir, izletAtrakcija: izlet });
+                                    }}>
+                                    Prikaži atrakcije
+                                </button>
                             )}
                             <Link to={`/izleti/${izlet.id}`} aria-label={`Pogledaj detalje: ${izlet.naziv}`}>
                                 Pogledaj detalje
