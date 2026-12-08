@@ -1,0 +1,40 @@
+.karta-izleta {
+  display: grid;
+  gap: 12px;
+}
+
+.karta-izleta-prikaz {
+  height: clamp(280px, 55vh, 480px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #dce2d8;
+  border-radius: 16px;
+}
+
+.oznaka-izleta {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #203b32;
+  box-shadow: 0 0 0 2px #203b32, 0 2px 6px #203b3266;
+}
+
+.karta-izleta-odabir {
+  padding: 14px 18px;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.karta-izleta-odabir p {
+  margin: 0;
+}
+
+.karta-izleta-odabir ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.karta-izleta-odabir p + ul {
+  margin-top: 6px;
+}
+

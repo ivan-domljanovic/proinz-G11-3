@@ -42,6 +42,38 @@
   font-size: 0.9rem;
 }
 
+.kontrole-ponude {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.odabir-prikaza {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.odabir-prikaza button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #203b32;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.odabir-prikaza button[aria-pressed="true"] {
+  background: #203b32;
+  color: #fff;
+}
+
 .popis-izleta {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
