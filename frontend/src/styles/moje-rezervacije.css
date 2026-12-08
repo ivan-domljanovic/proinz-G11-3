@@ -5,3 +5,13 @@
 .gumb-otkazi-rezervaciju { width: 100%; min-height: 44px; margin-top: auto; padding: 12px 18px; border: 1px solid #a33131; border-radius: 10px; background: #b63b3b; color: #fff; font-weight: 600; cursor: pointer; }
 .gumb-otkazi-rezervaciju:hover:not(:disabled) { background: #932c2c; }
 .gumb-otkazi-rezervaciju:disabled { opacity: 0.6; cursor: wait; }
+
+.rezervacija-gumbi { display: flex; gap: 10px; margin-top: auto; }
+.rezervacija-gumbi > button { flex: 1; width: auto; margin-top: 0; }
+.gumb-sporedni, .gumb-spremi-izmjenu { min-height: 44px; padding: 12px 18px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.gumb-sporedni { border: 1px solid #203b32; background: #fff; color: #203b32; }
+.gumb-sporedni:hover:not(:disabled) { background: #f0f4ec; }
+.gumb-spremi-izmjenu { border: 1px solid #203b32; background: #203b32; color: #fff; }
+.gumb-spremi-izmjenu:hover:not(:disabled) { background: #2f5446; }
+.rezervacija-gumbi button:disabled { opacity: 0.5; cursor: not-allowed; }
+.polje-broj-ljudi { width: 100px; padding: 8px 12px; border: 1px solid #d5dfcf; border-radius: 10px; background: #f6f7f2; color: #203b32; font: inherit; font-weight: 600; }

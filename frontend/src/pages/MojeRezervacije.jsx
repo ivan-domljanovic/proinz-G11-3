@@ -168,13 +168,41 @@ export default function MojeRezervacije() {
                             <div><dt>Dodatne usluge</dt><dd>{r.dodatneUsluge?.length ? r.dodatneUsluge.map((u) => u.naziv).join(", ") : "Bez dodatnih usluga"}</dd></div>
                         </dl>
                         {r.status === "ZAHTJEV" && <p className="opis">Kad se oslobode mjesta, rezervacija se može automatski potvrditi. Osvježite status za provjeru.</p>}
-                        {["POTVRDENO", "ZAHTJEV"].includes(r.status) && <button
-                            type="button"
-                            className="gumb-otkazi-rezervaciju"
-                            disabled={otkazivanje !== null}
-                            onClick={() => otkazi(r.id)}
-                            aria-label={`Otkaži rezervaciju #${r.id}`}
-                        >{otkazivanje === r.id ? "Otkazivanje..." : "Otkaži rezervaciju"}</button>}
+                        {["POTVRDENO", "ZAHTJEV"].includes(r.status) && (uredivanje?.id===r.id ?
+                        <div className="rezervacija-gumbi">
+                                    <button
+                                        type="button"
+                                        className="gumb-spremi-izmjenu"
+                                        disabled={spremanje}
+                                        onClick={()=>spremiIzmjenu(r)}
+                                    >{spremanje ? "Spremanje..." : "Spremi"}</button>
+                                    <button
+                                        type="button"
+                                        className="gumb-sporedni"
+                                        disabled={spremanje}
+                                        onClick={()=>odustaniOdUredivanja(r)}
+                                    >Odustani</button>
+                                </div>
+                        : <div className="rezervacija-gumbi">
+                                    <button
+                                        type="button"
+                                         className="gumb-sporedni"
+                                        disabled={otkazivanje !== null || uredivanje !== null}
+                                        onClick={()=>zapocniUredivanje(r)}
+                                    >Uredi</button>
+                                    <button
+                                        type="button"
+                                        className="gumb-otkazi-rezervaciju"
+                                        disabled={otkazivanje !== null || uredivanje !== null}
+                                        onClick={() => otkazi(r.id)}
+                                        aria-label={`Otkaži rezervaciju #${r.id}`}
+                                    >{otkazivanje === r.id ? "Otkazivanje..." : "Otkaži rezervaciju"}</button>
+                            </div>
+                        )}
+                        {greskaIzmjene?.id === r.id && <div role="alert">
+                            <p>{greskaIzmjene.poruka}</p>
+                            {greskaIzmjene.prijava && <Link to="/login">Idi na prijavu →</Link>}
+                        </div>}
                         {greskaOtkazivanja?.id === r.id && <div role="alert">
                             <p>{greskaOtkazivanja.poruka}</p>
                             {greskaOtkazivanja.prijava && <Link to="/login">Idi na prijavu →</Link>}
