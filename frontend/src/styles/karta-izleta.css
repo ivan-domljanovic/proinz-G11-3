@@ -14,8 +14,9 @@
 }
 
 .karta-izleta-prikaz {
+  --visina-karte: clamp(280px, 55vh, 480px);
   container-type: inline-size;
-  height: clamp(280px, 55vh, 480px);
+  height: var(--visina-karte);
   overflow: hidden;
   isolation: isolate;
   border: 1px solid #dce2d8;
@@ -127,7 +128,7 @@
 .karta-izleta-kartice {
   width: max-content;
   max-width: min(250px, calc(100cqw - 24px));
-  max-height: 160px;
+  max-height: calc(var(--visina-karte) - 48px);
   overflow: auto;
   margin: 0;
   padding: 0;
