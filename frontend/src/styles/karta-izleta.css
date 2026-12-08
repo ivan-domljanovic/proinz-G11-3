@@ -19,6 +19,37 @@
   box-shadow: 0 0 0 2px #203b32, 0 2px 6px #203b3266;
 }
 
+.oznaka-korisnika {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #176bc0;
+  box-shadow: 0 0 0 2px #176bc0;
+}
+
+.karta-izleta-lokacija {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.karta-izleta-lokacija button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #dce2d8;
+  border-radius: 8px;
+  background: #fff;
+  color: #203b32;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.karta-izleta-lokacija button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .karta-izleta-odabir {
   padding: 14px 18px;
   border: 1px solid #dce2d8;

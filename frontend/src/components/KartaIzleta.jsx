@@ -11,6 +11,18 @@ const ikonaIzleta = L.divIcon({
     iconAnchor: [12, 12],
 });
 
+const ikonaKorisnika = L.divIcon({
+    className: "oznaka-korisnika",
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+});
+
+const greskeLokacije = {
+    1: "Dopusti pristup lokaciji u postavkama preglednika pa pokušaj ponovno.",
+    2: "Trenutačno nije moguće odrediti tvoju lokaciju.",
+    3: "Dohvat lokacije je predugo trajao. Pokušaj ponovno.",
+};
+
 function imaKoordinate({ latitude, longitude }) {
     return Number.isFinite(latitude) && Math.abs(latitude) <= 90
         && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
@@ -42,12 +54,13 @@ export default function KartaIzleta({ izleti }) {
     const spremnik = useRef(null);
     const kartaRef = useRef(null);
     const [odabir, setOdabir] = useState(null);
+    const [polozaj, setPolozaj] = useState(null);
+    const [traziPolozaj, setTraziPolozaj] = useState(false);
+    const [porukaLokacije, setPorukuLokacije] = useState("");
     const { lokacije, bezKoordinata } = useMemo(() => grupirajIzlete(izleti), [izleti]);
     const aktivniOdabir = odabir?.lokacije === lokacije ? odabir : null;
 
     useEffect(() => {
-        if (!spremnik.current) return;
-
         const karta = L.map(spremnik.current, { scrollWheelZoom: false });
         kartaRef.current = karta;
         karta.on("click", () => setOdabir(null));
@@ -69,13 +82,59 @@ export default function KartaIzleta({ izleti }) {
         }
 
         const granice = L.latLngBounds(Array.from(lokacije.values(), ({ koordinate }) => koordinate));
-        karta.fitBounds(granice, { padding: [32, 32], maxZoom: 13 });
+        if (granice.isValid()) {
+            karta.fitBounds(granice, { padding: [32, 32], maxZoom: 13 });
+        } else {
+            karta.setView([45.1, 15.2], 7);
+        }
 
         return () => {
             kartaRef.current = null;
             karta.remove();
         };
     }, [lokacije]);
+
+    useEffect(() => {
+        if (!polozaj) return;
+
+        const oznaka = L.marker(polozaj, {
+            icon: ikonaKorisnika,
+            title: "Tvoja lokacija",
+            keyboard: false,
+            zIndexOffset: -100,
+        }).addTo(kartaRef.current);
+        return () => oznaka.remove();
+    }, [polozaj, lokacije]);
+
+    function prikaziMojuLokaciju() {
+        if (!navigator.geolocation) {
+            setPorukuLokacije("Lokacija nije dostupna u ovom pregledniku ili na ovoj adresi.");
+            return;
+        }
+
+        setTraziPolozaj(true);
+        setPorukuLokacije("Dohvaćanje lokacije…");
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                const karta = kartaRef.current;
+                if (!karta) return;
+
+                const koordinate = [coords.latitude, coords.longitude];
+                setPolozaj(koordinate);
+                setOdabir(null);
+                karta.setView(koordinate, Math.max(karta.getZoom(), 12));
+                setTraziPolozaj(false);
+                setPorukuLokacije("Tvoja lokacija označena je plavom točkom.");
+            },
+            ({ code }) => {
+                if (!kartaRef.current) return;
+
+                setTraziPolozaj(false);
+                setPorukuLokacije(greskeLokacije[code] ?? "Dohvat lokacije nije uspio.");
+            },
+            { timeout: 10000, maximumAge: 0 }
+        );
+    }
 
     useLayoutEffect(() => {
         if (!aktivniOdabir) return;
@@ -108,9 +167,13 @@ export default function KartaIzleta({ izleti }) {
 
     return (
         <div className="karta-izleta">
-            {lokacije.size > 0 && (
-                <div className="karta-izleta-prikaz" ref={spremnik} role="region" aria-label="Karta dostupnih izleta" />
-            )}
+            <div className="karta-izleta-lokacija">
+                <button type="button" onClick={prikaziMojuLokaciju} disabled={traziPolozaj}>
+                    Prikaži moju lokaciju
+                </button>
+                <span role="status">{porukaLokacije}</span>
+            </div>
+            <div className="karta-izleta-prikaz" ref={spremnik} role="region" aria-label="Karta dostupnih izleta" />
             {aktivniOdabir && createPortal(
                 <ul className="karta-izleta-kartice">
                     {aktivniOdabir.lokacija.izleti.map((izlet) => (
