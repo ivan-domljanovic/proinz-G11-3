@@ -302,13 +302,20 @@ export default function KartaIzleta({ izleti }) {
             karta.on("zoomend", rasporediOznake);
         }
 
-        karta.once("moveend", prikaziOznake);
-        karta.flyToBounds(oznake.map(({ koordinate }) => koordinate), {
-            padding: [48, 48],
-            maxZoom: 16,
-            duration: 1.3,
-            animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        });
+        const granice = L.latLngBounds(oznake.map(({ koordinate }) => koordinate));
+        const padding = L.point(48, 48);
+        const maxZoom = 16;
+        const ciljniZum = Math.min(karta.getBoundsZoom(granice, false, padding.multiplyBy(2)), maxZoom);
+        const animiraj = karta.getZoom() !== ciljniZum
+            && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (animiraj) {
+            karta.once("moveend", prikaziOznake);
+            karta.flyToBounds(granice, { padding, maxZoom, duration: 1.3 });
+        } else {
+            karta.fitBounds(granice, { padding, maxZoom, animate: false });
+            prikaziOznake();
+        }
 
         return () => {
             karta.off("moveend", prikaziOznake);
