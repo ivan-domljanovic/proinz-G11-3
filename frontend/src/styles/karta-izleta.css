@@ -4,6 +4,7 @@
 }
 
 .karta-izleta-prikaz {
+  container-type: inline-size;
   height: clamp(280px, 55vh, 480px);
   overflow: hidden;
   isolation: isolate;
@@ -36,5 +37,56 @@
 
 .karta-izleta-odabir p + ul {
   margin-top: 6px;
+}
+
+.leaflet-tooltip.karta-izleta-prozor {
+  padding: 0;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  color: #203b32;
+  font: inherit;
+  white-space: normal;
+}
+
+.karta-izleta-kartice {
+  width: max-content;
+  max-width: min(250px, calc(100cqw - 24px));
+  max-height: 160px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karta-izleta-kartice li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.karta-izleta-kartice li + li {
+  border-top: 1px solid #dce2d8;
+}
+
+.karta-izleta-kartice strong {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.karta-izleta-kartice a {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #203b32;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.karta-izleta-kartice a:hover {
+  background: #355747;
 }
 
