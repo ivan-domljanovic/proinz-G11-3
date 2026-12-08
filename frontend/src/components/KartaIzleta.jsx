@@ -23,6 +23,13 @@ const greskeLokacije = {
     3: "Dohvat lokacije je predugo trajao. Pokušaj ponovno.",
 };
 
+const formatUdaljenosti = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
+
+function prikaziUdaljenost(polozaj, odrediste) {
+    const metri = Math.round(L.latLng(polozaj).distanceTo(odrediste));
+    return metri < 1000 ? `${metri} m` : `${formatUdaljenosti.format(metri / 1000)} km`;
+}
+
 function imaKoordinate({ latitude, longitude }) {
     return Number.isFinite(latitude) && Math.abs(latitude) <= 90
         && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
@@ -59,6 +66,9 @@ export default function KartaIzleta({ izleti }) {
     const [porukaLokacije, setPorukuLokacije] = useState("");
     const { lokacije, bezKoordinata } = useMemo(() => grupirajIzlete(izleti), [izleti]);
     const aktivniOdabir = odabir?.lokacije === lokacije ? odabir : null;
+    const udaljenost = aktivniOdabir && polozaj
+        ? prikaziUdaljenost(polozaj, aktivniOdabir.lokacija.koordinate)
+        : null;
 
     useEffect(() => {
         const karta = L.map(spremnik.current, { scrollWheelZoom: false });
@@ -179,6 +189,11 @@ export default function KartaIzleta({ izleti }) {
                     {aktivniOdabir.lokacija.izleti.map((izlet) => (
                         <li key={izlet.id}>
                             <strong>{izlet.naziv}</strong>
+                            {udaljenost && (
+                                <span className="karta-izleta-udaljenost">
+                                    Zračna udaljenost: {udaljenost}
+                                </span>
+                            )}
                             <Link to={`/izleti/${izlet.id}`} aria-label={`Pogledaj detalje: ${izlet.naziv}`}>
                                 Pogledaj detalje
                             </Link>

@@ -107,6 +107,11 @@
   line-height: 1.35;
 }
 
+.karta-izleta-udaljenost {
+  color: #52645b;
+  font-size: 0.875rem;
+}
+
 .karta-izleta-kartice a {
   padding: 7px 12px;
   border-radius: 8px;
