@@ -21,9 +21,9 @@ const ikonaKorisnika = L.divIcon({
 
 const ikonaAtrakcije = L.divIcon({
     className: "oznaka-atrakcije",
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-    popupAnchor: [0, -9],
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -12],
 });
 
 const greskeLokacije = {

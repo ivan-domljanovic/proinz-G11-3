@@ -51,10 +51,30 @@
 }
 
 .oznaka-atrakcije {
+  display: grid;
+  place-content: center;
   border: 2px solid #fff;
   border-radius: 5px;
   background: #975023;
   box-shadow: 0 0 0 2px #703913;
+  color: #fff;
+}
+
+.oznaka-atrakcije::before {
+  content: "";
+  width: 14px;
+  height: 5px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 80%, 100% 100%, 0 100%, 0 80%);
+}
+
+.oznaka-atrakcije::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  margin: 1px auto 0;
+  border-bottom: 2px solid currentColor;
+  background: repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 5px);
 }
 
 .karta-atrakcije-prozor {
