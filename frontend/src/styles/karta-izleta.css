@@ -19,6 +19,19 @@
   box-shadow: 0 0 0 2px #203b32, 0 2px 6px #203b3266;
 }
 
+.oznaka-izleta-rezervirana {
+  display: grid;
+  place-items: center;
+  background: #efd37c;
+  box-shadow: 0 0 0 2px #73551b, 0 2px 6px #203b3266;
+  color: #3d2c0f;
+  font: 700 14px/1 system-ui, sans-serif;
+}
+
+.oznaka-izleta-rezervirana::after {
+  content: "✓";
+}
+
 .oznaka-korisnika {
   border: 3px solid #fff;
   border-radius: 50%;
@@ -110,6 +123,15 @@
 .karta-izleta-udaljenost {
   color: #52645b;
   font-size: 0.875rem;
+}
+
+.karta-izleta-rezervirano {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f8edc4;
+  color: #594013;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .karta-izleta-kartice a {
