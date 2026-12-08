@@ -379,7 +379,12 @@ export default function KartaIzleta({ izleti }) {
         const pomakX = Math.max(0, rubovi.right - prikaz.right + razmak)
             + Math.min(0, rubovi.left - prikaz.left - razmak);
         const pomakY = Math.max(0, rubovi.bottom - prikaz.bottom + razmak);
-        if (pomakX || pomakY) karta.panBy([pomakX, pomakY], { animate: false });
+        if (pomakX || pomakY) {
+            karta.panBy([pomakX, pomakY], {
+                animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                duration: 0.8,
+            });
+        }
 
         return () => kartica.remove();
     }, [aktivniOdabir, izletAtrakcija, rezerviraniIzleti]);
