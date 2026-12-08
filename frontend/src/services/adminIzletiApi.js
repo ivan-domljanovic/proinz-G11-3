@@ -1,4 +1,4 @@
-async function zahtjev(url, options ={}){
+export async function zahtjev(url, options ={}){
     const odgovor = await fetch(url, {
         ...options,
         credentials: "include",
