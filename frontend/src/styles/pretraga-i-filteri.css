@@ -1,0 +1,377 @@
+/* ---------- traka za pretragu ---------- */
+.filteri-izleta {
+  display: flex;
+  gap: 12px;
+}
+
+.traka-pretrage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  padding: 0 20px;
+  min-height: 52px;
+  background: #fff;
+  border: 1px solid #dce2d8;
+  border-radius: 999px;          /* potpuno zaobljeno, oblik "tablete" */
+  cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.traka-pretrage:focus-within {   /* kad je kursor u polju */
+  border-color: #52705c;
+  box-shadow: 0 0 0 3px #edf3e9;
+}
+
+.ikona-pretrage {
+  color: #647268;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.traka-pretrage input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: #203b32;
+}
+
+.traka-pretrage input::placeholder {
+  color: #8a968d;
+}
+
+/* ---------- gumb filteri ---------- */
+.gumb-filteri {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid #203b32;
+  border-radius: 999px;
+  background: #fff;
+  color: #203b32;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.gumb-filteri:hover {
+  background: #edf3e9;
+}
+
+/* ---------- prozor s filterima ---------- */
+.pozadina-prozora {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(32 59 50 / 45%);
+}
+
+.prozor-filtera {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 20%);
+}
+
+.prozor-zaglavlje {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px 16px;
+  border-bottom: 1px solid #edf0e9;
+}
+
+.prozor-zaglavlje h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.gumb-zatvori {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #203b32;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.gumb-zatvori:hover {
+  background: #edf3e9;
+}
+
+.prozor-sadrzaj {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 28px;
+}
+
+.prozor-dno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-top: 1px solid #edf0e9;
+}
+
+.gumb-ocisti {
+  border: 0;
+  background: transparent;
+  color: #203b32;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gumb-primijeni {
+  min-height: 46px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #203b32;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gumb-primijeni:hover {
+  background: #355747;
+}
+
+/* ---------- sadržaj prozora s filterima ---------- */
+
+/* svaki odjeljak osim prvog ima crtu i razmak iznad */
+.prozor-sadrzaj > section + section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #edf0e9;
+}
+
+/* naslovi odjeljaka */
+.odjeljak-lokacija h3,
+.odjeljak-kategorija h3,
+.odjeljak-cijena h3,
+.odjeljak-datum h3,
+.odjeljak-trajanje h3,
+.odjeljak-brojOsoba h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+/* polje za lokaciju */
+.odjeljak-lokacija input,
+.odjeljak-cijena input[type="number"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dce2d8;
+  border-radius: 10px;
+  font: inherit;
+  color: #203b32;
+}
+
+.odjeljak-lokacija input:focus,
+.odjeljak-cijena input[type="number"]:focus  {
+  outline: none;
+  border-color: #52705c;
+  box-shadow: 0 0 0 3px #edf3e9;
+}
+
+/* čipovi za kategorije */
+.cipovi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cip {
+  padding: 8px 16px;
+  border: 1px solid #dce2d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #203b32;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.cip:hover {
+  background: #edf3e9;
+}
+
+.cip.odabran {
+  border-color: #203b32;
+  background: #203b32;
+  color: #fff;
+}
+
+/* naslov i polja za datum (isto kao lokacija) */
+
+
+.odjeljak-datum input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dce2d8;
+  border-radius: 10px;
+  font: inherit;
+  color: #203b32;
+}
+
+.odjeljak-datum input:focus {
+  outline: none;
+  border-color: #52705c;
+  box-shadow: 0 0 0 3px #edf3e9;
+}
+
+/* dva polja jedno do drugog (Od | Do) */
+.dva-polja {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dva-polja label {
+  display: grid;
+  gap: 6px;
+  color: #647268;
+  font-size: 0.8rem;
+}
+
+  /* ---------- lenta za cijenu ---------- */
+.lenta {
+  position: relative;
+  height: 28px;
+  margin-top: 18px;
+}
+
+/* siva pozadinska crta cijelom širinom */
+.lenta::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: #dce2d8;
+  transform: translateY(-50%);
+}
+
+/* tamna crta između dva kružića */
+.lenta-ispuna {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  border-radius: 2px;
+  background: #203b32;
+  transform: translateY(-50%);
+}
+
+/* oba klizača jedan preko drugoga, bez vlastitog izgleda */
+.prozor-sadrzaj .lenta input {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: translateY(-50%);
+  pointer-events: none;   /* klikovi prolaze kroz klizač... */
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.lenta input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+
+.lenta input::-moz-range-track {
+  height: 4px;
+  background: transparent;
+}
+
+/* bijeli kružići sa sjenom */
+.lenta input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;   /* ...ali kružić se može uhvatiti */
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+
+.lenta input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+
+/* ---------- brojač osoba ---------- */
+.brojac-osoba {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* okrugli gumbi − i + */
+.brojac-osoba button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dce2d8;
+  border-radius: 50%;
+  background: #fff;
+  color: #203b32;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.brojac-osoba button:hover:not(:disabled) {
+  background: #edf3e9;
+}
+
+/* gumb kad se ne može kliknuti (npr. − na 1) */
+.brojac-osoba button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* broj između gumba */
+.brojac-osoba span {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.1rem;
+}

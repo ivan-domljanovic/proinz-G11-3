@@ -1,0 +1,61 @@
+@media (max-width: 1000px) {
+  .popis-izleta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .detalji-raspored {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (max-width: 640px) {
+  .kontejner {
+    width: calc(100% - 32px);
+  }
+
+  .navigacija {
+    min-height: 72px;
+  }
+
+  .opis-aplikacije {
+    display: none;
+  }
+
+  .uvod {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .naslov-ponude {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .popis-izleta {
+    grid-template-columns: 1fr;
+  }
+
+  .kartica {
+    padding: 22px;
+  }
+  .detalji-blok,
+  .detalji-termini {
+    padding: 22px;
+  }
+
+  .detalji-raspored {
+    gap: 20px;
+  }
+  .navigacija { flex-wrap: wrap; gap: 12px; padding-block: 16px; }
+  .glavni-izbornik { order: 3; width: 100%; margin-left: 0; gap: 20px; font-size: 0.85rem; }
+  .stranica-prijave {
+    padding-block: 32px;
+  }
+
+  .kartica-prijave {
+    padding: 28px 22px;
+  }
+}

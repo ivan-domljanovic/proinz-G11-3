@@ -1,0 +1,103 @@
+.termini {
+  margin-bottom: 24px;
+}
+
+.termini h3 {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.termini ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.termini li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 12px;
+  border-top: 1px solid #edf0e9;
+}
+
+.termini time,
+.bez-termina {
+  font-size: 0.85rem;
+}
+
+.status {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.slobodno {
+  background: #edf5ec;
+  color: #35623c;
+}
+
+.popunjeno {
+  background: #fceee8;
+  color: #a44629;
+}
+
+.prosao {
+  background: #eff0ed;
+  color: #61685f;
+}
+
+.nepoznato {
+  background: #eff0ed;
+  color: #61685f;
+}
+
+.termini li.termin-stavka {
+  padding-block: 18px;
+}
+
+.termin-stavka time {
+  font-weight: 600;
+}
+
+.podaci-termina {
+  width: 100%;
+  margin: 8px 0 0;
+  gap: 12px;
+}
+
+.podaci-termina .cijena-termina {
+  color: #203b32;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.malo-mjesta{
+  background-color: #fff0d6;
+  color: #9a4b00
+}
+
+
+.gumb-vise-termina {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #203b32;
+  background: #edf3e9;
+  border: 1px solid #d5dfcf;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.gumb-vise-termina:hover {
+  background: #e3ecdd;
+  border-color: #8aa180;
+}

@@ -1,0 +1,78 @@
+.uvod {
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* dva jednaka stupca */
+  align-items: end;                 /* traka poravnata s dnom teksta */
+  gap: 48px;
+  padding-block: 40px 32px;
+}
+
+.uvod h1 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+}
+
+.uvod-opis {
+  max-width: 520px;
+  margin: 24px 0 0;
+  color: #647268;
+  font-size: 1.05rem;
+}
+
+.ponuda {
+  padding-block: 24px 72px;
+  border-top: 1px solid #dce2d8;
+}
+
+.naslov-ponude {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.naslov-ponude h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.brojac {
+  color: #647268;
+  font-size: 0.9rem;
+}
+
+.popis-izleta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.rezultat-izleta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+}
+
+.rezultat-izleta > .kartica {
+  flex: 1;
+}
+
+.gumb-detalji {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 1px solid #203b32;
+  border-radius: 12px;
+  background: #203b32;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  text-decoration: none;
+}
+
+.gumb-detalji:hover {
+  background: #355747;
+}
