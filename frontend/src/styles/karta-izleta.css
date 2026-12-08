@@ -3,6 +3,16 @@
   gap: 12px;
 }
 
+.karta-izleta > .odabir-prikaza {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+
+.karta-izleta-prazna {
+  margin: 0;
+  color: #52645b;
+}
+
 .karta-izleta-prikaz {
   container-type: inline-size;
   height: clamp(280px, 55vh, 480px);

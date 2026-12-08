@@ -66,11 +66,14 @@ export default function KartaIzleta({ izleti }) {
     const oznakeIzletaRef = useRef([]);
     const [rezervacijeKorisnika, setRezervacijeKorisnika] = useState(null);
     const [terminiDetalja, setTermineDetalja] = useState(() => new Map());
+    const [kljucPrikazaRezervacija, setKljucPrikazaRezervacija] = useState(null);
+    const [provjeraNijeUspjela, setProvjeraNijeUspjela] = useState(false);
     const [odabir, setOdabir] = useState(null);
     const [polozaj, setPolozaj] = useState(null);
     const [traziPolozaj, setTraziPolozaj] = useState(false);
     const [porukaLokacije, setPorukuLokacije] = useState("");
-    const { lokacije, bezKoordinata } = useMemo(() => grupirajIzlete(izleti), [izleti]);
+    const prijavljen = rezervacijeKorisnika?.kljucStranice === kljucStranice;
+    const samoRezervirani = prijavljen && kljucPrikazaRezervacija === kljucStranice;
     const rezerviraniTermini = useMemo(() => {
         const termini = new Set();
         if (rezervacijeKorisnika?.kljucStranice !== kljucStranice) return termini;
@@ -104,6 +107,13 @@ export default function KartaIzleta({ izleti }) {
             izletiZaProvjeru: pronadeniTermini.size < rezerviraniTermini.size ? izletiZaProvjeru : [],
         };
     }, [izleti, rezerviraniTermini, terminiDetalja]);
+    const prikazaniIzleti = useMemo(() => samoRezervirani
+        ? izleti.filter((izlet) => rezerviraniIzleti.has(izlet.id))
+        : izleti, [izleti, rezerviraniIzleti, samoRezervirani]);
+    const sviIzletiNaKarti = useMemo(() => grupirajIzlete(izleti), [izleti]);
+    const { lokacije, bezKoordinata } = useMemo(() => samoRezervirani
+        ? grupirajIzlete(prikazaniIzleti)
+        : sviIzletiNaKarti, [prikazaniIzleti, samoRezervirani, sviIzletiNaKarti]);
     const aktivniOdabir = odabir?.lokacije === lokacije ? odabir : null;
     const udaljenost = aktivniOdabir && polozaj
         ? prikaziUdaljenost(polozaj, aktivniOdabir.lokacija.koordinate)
@@ -126,6 +136,7 @@ export default function KartaIzleta({ izleti }) {
         if (izletiZaProvjeru.length === 0) return;
 
         const controller = new AbortController();
+        setProvjeraNijeUspjela(false);
         // Ponuda može izostaviti popunjene termine ili termine izvan odabranog filtra.
         Promise.allSettled(izletiZaProvjeru.map((id) => dohvatiIzlet(id, controller.signal)))
             .then((odgovori) => {
@@ -133,6 +144,7 @@ export default function KartaIzleta({ izleti }) {
                 const detalji = odgovori.flatMap((odgovor) => odgovor.status === "fulfilled"
                     ? [[odgovor.value.id, odgovor.value.termini ?? []]]
                     : []);
+                setProvjeraNijeUspjela(detalji.length < odgovori.length);
                 if (detalji.length > 0) setTermineDetalja((prethodni) => new Map([...prethodni, ...detalji]));
             });
         return () => controller.abort();
@@ -147,10 +159,28 @@ export default function KartaIzleta({ izleti }) {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         }).addTo(karta);
 
+        return () => {
+            kartaRef.current = null;
+            karta.remove();
+        };
+    }, []);
+
+    useEffect(() => {
+        const karta = kartaRef.current;
+        const granice = L.latLngBounds(Array.from(sviIzletiNaKarti.lokacije.values(), ({ koordinate }) => koordinate));
+        if (granice.isValid()) {
+            karta.fitBounds(granice, { padding: [32, 32], maxZoom: 13 });
+        } else {
+            karta.setView([45.1, 15.2], 7);
+        }
+    }, [sviIzletiNaKarti]);
+
+    useEffect(() => {
+        const slojIzleta = L.layerGroup().addTo(kartaRef.current);
         for (const lokacija of lokacije.values()) {
             const nazivi = lokacija.izleti.map((izlet) => izlet.naziv).join(", ");
             const oznaka = L.marker(lokacija.koordinate, { icon: ikonaIzleta, title: nazivi })
-                .addTo(karta)
+                .addTo(slojIzleta)
                 .on("click", () => {
                     const sadrzaj = document.createElement("div");
                     L.DomEvent.disableClickPropagation(sadrzaj);
@@ -160,17 +190,9 @@ export default function KartaIzleta({ izleti }) {
             oznakeIzletaRef.current.push({ oznaka, lokacija, nazivi });
         }
 
-        const granice = L.latLngBounds(Array.from(lokacije.values(), ({ koordinate }) => koordinate));
-        if (granice.isValid()) {
-            karta.fitBounds(granice, { padding: [32, 32], maxZoom: 13 });
-        } else {
-            karta.setView([45.1, 15.2], 7);
-        }
-
         return () => {
-            kartaRef.current = null;
             oznakeIzletaRef.current = [];
-            karta.remove();
+            slojIzleta.remove();
         };
     }, [lokacije]);
 
@@ -193,7 +215,7 @@ export default function KartaIzleta({ izleti }) {
             zIndexOffset: -100,
         }).addTo(kartaRef.current);
         return () => oznaka.remove();
-    }, [polozaj, lokacije]);
+    }, [polozaj]);
 
     function prikaziMojuLokaciju() {
         if (!navigator.geolocation) {
@@ -254,6 +276,11 @@ export default function KartaIzleta({ izleti }) {
         return () => kartica.remove();
     }, [aktivniOdabir, rezerviraniIzleti]);
 
+    function filtrirajRezervirane(prikaziSamoRezervirane) {
+        setOdabir(null);
+        setKljucPrikazaRezervacija(prikaziSamoRezervirane ? kljucStranice : null);
+    }
+
     return (
         <div className="karta-izleta">
             <div className="karta-izleta-lokacija">
@@ -263,6 +290,23 @@ export default function KartaIzleta({ izleti }) {
                 <span role="status">{porukaLokacije}</span>
             </div>
             <div className="karta-izleta-prikaz" ref={spremnik} role="region" aria-label="Karta dostupnih izleta" />
+            {prijavljen && (
+                <div className="odabir-prikaza" role="group" aria-label="Filtriraj izlete na karti">
+                    <button type="button" aria-pressed={!samoRezervirani} onClick={() => filtrirajRezervirane(false)}>
+                        Svi izleti
+                    </button>
+                    <button type="button" aria-pressed={samoRezervirani} onClick={() => filtrirajRezervirane(true)}>
+                        Samo rezervirani
+                    </button>
+                </div>
+            )}
+            {samoRezervirani && prikazaniIzleti.length === 0 && (
+                <p className="karta-izleta-prazna" role="status">
+                    {izletiZaProvjeru.length === 0 ? "Nema rezerviranih izleta među rezultatima."
+                        : provjeraNijeUspjela ? "Provjera rezerviranih izleta nije uspjela."
+                        : "Provjera rezerviranih izleta…"}
+                </p>
+            )}
             {aktivniOdabir && createPortal(
                 <ul className="karta-izleta-kartice">
                     {aktivniOdabir.lokacija.izleti.map((izlet) => (
