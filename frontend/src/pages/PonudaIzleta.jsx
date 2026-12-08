@@ -1,7 +1,7 @@
 
 import useIzleti from "../hooks/useIzleti.js";
 import KarticaIzleta from "../components/KarticaIzleta";
-import {Link} from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
 
 const KartaIzleta = lazy(() => import("../components/KartaIzleta.jsx"));
@@ -53,7 +53,8 @@ export default function PonudaIzleta(){
     const greska=paket.greska;
 
     const [pretraga, setPretragu]=useState("");
-    const [prikaz, setPrikaz] = useState("popis");
+    const [parametri, setParametre] = useSearchParams();
+    const prikaz = parametri.get("prikaz") === "karta" ? "karta" : "popis";
 
     const [prozorZaFiltre, setProzorZaFiltre]=useState(false); //kada pritisnem ostali filtri da se otvori i namjeste ostali filtri
     const brojAktivnihFiltera=Object.values(filteri).filter((v)=>v!="").length; 
@@ -61,6 +62,15 @@ export default function PonudaIzleta(){
     //mijenja jedan filter u radnoj kopiji (funkc da ne moram 9 puta pisat)
     function promijeni(kljuc, vrijednost) {
         setPrivremeniFilteri({ ...privremeniFilteri, [kljuc]: vrijednost });
+    }
+
+    function setPrikaz(noviPrikaz) {
+        if (prikaz === noviPrikaz) return;
+
+        const noviParametri = new URLSearchParams(parametri);
+        if (noviPrikaz === "karta") noviParametri.set("prikaz", "karta");
+        else noviParametri.delete("prikaz");
+        setParametre(noviParametri, { replace: true });
     }
 
 
