@@ -100,4 +100,31 @@ export async function rezervirajTermin(podaci) {
     );
   }
   return rezultat;
+
+  
+}
+
+export async function izmijeniRezervaciju(id, podaci){
+  await provjeriSesiju();
+
+  const odgovor=await fetch(`/api/rezervacije/${encodeURIComponent(id)}`, {
+    method: "POST",
+    credentials: "include",
+    redirect: "manual",
+    headers: {"Content-Type": "application/json" },
+    body: JSON.stringify(podaci),
+  });
+
+  //moguća 3 odgovora backenda
+  //nisi prijavljen, možeš promijeniti, ne možeš promijeniti
+
+  provjeriPrijavu(odgovor);
+  //korisnik je prijavljen
+  const rezultat=await odgovor.json().catch(()=> null);
+  if (odgovor.ok){
+    return rezultat;
+  } else {
+    throw new Error(rezultat?.message || "Izmjena rezervacije nije uspjela. Pokušajte ponovno.");
+  }
+
 }

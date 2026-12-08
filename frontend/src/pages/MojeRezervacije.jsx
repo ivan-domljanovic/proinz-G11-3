@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { dohvatiRezervacije, otkaziRezervaciju, PotrebnaPrijava } from "../services/rezervacijeApi.js";
+import { dohvatiRezervacije, otkaziRezervaciju, PotrebnaPrijava, izmijeniRezervaciju} from "../services/rezervacijeApi.js";
 import { cijenaFormat, datumFormat } from "../utils/formatiranje.js";
 
 const statusi = {
@@ -19,6 +19,9 @@ export default function MojeRezervacije() {
     const [otkazivanje, setOtkazivanje] = useState(null);
     const [greskaOtkazivanja, setGreskaOtkazivanja] = useState(null);
     const [obavijest, setObavijest] = useState("");
+    const [uredivanje, setUredivanje] = useState(null);
+    const [spremanje, setSpremanje] = useState(false);
+    const [greskaIzmjene, setGreskaIzmjene] = useState(null);
     const zauzeto = useRef(false);
 
     async function otkazi(id) {
@@ -38,6 +41,65 @@ export default function MojeRezervacije() {
             zauzeto.current = false;
             setOtkazivanje(null);
         }
+    }
+
+    function zapocniUredivanje(r){
+        //koju rez uređujemo
+        const id=r.id;
+        const brojMjesta=String(r.brojMjesta);
+        
+        setUredivanje({id: id, brojMjesta: brojMjesta});
+        setGreskaIzmjene(null);
+        setObavijest("");
+    } 
+
+    function odustaniOdUredivanja(){
+        setUredivanje(null);
+        setGreskaIzmjene(null);
+
+    }
+
+    async function spremiIzmjenu(r) {
+        //provjeri broj mjesta
+        const broj=Number(uredivanje.brojMjesta);
+        if (!Number.isInteger(broj) || broj<1){
+            setGreskaIzmjene({id: r.id, poruka: "Unesite cijeli broj veći od 0." });
+            return;
+        }
+
+        //zaključaj i kreni mijenjat 
+        if (zauzeto.current) return;
+        zauzeto.current = true;
+        setSpremanje(true);
+        setGreskaIzmjene(null);
+        setObavijest("");
+
+
+         try {
+            //obavijesti backend da si zamijenio rezervaciju
+            const nova=await izmijeniRezervaciju(r.id, {
+                terminId: r.termin.id, //termin ostaje isti
+                brojMjesta: broj, // novi broj iz dijela 1
+                dodatneUslugeId: (r.dodatneUsluge ?? []).map((u) => u.id), // iste usluge, samo id-evi
+            });
+
+            //azuriras popis i saljes korisniku
+            setRezervacije((prethodne) =>prethodne.map((x) => (x.id===r.id ? nova : x)),);
+            setObavijest(
+                nova.status==="ZAHTJEV"
+                    ? `Rezervacija #${r.id} je izmijenjena, ali nema dovoljno slobodnih mjesta pa je na listi čekanja.`
+                    : `Rezervacija #${r.id} je izmijenjena.`,
+            );
+            setUredivanje(null);
+
+        } catch (error) {
+            setGreskaIzmjene({ id: r.id, poruka: error.message, prijava: error instanceof PotrebnaPrijava || error.provjeraPrijave === true });
+        } finally {
+            zauzeto.current=false;
+            setSpremanje(false);
+        }
+
+        
     }
 
     useEffect(() => {
@@ -94,7 +156,14 @@ export default function MojeRezervacije() {
                         <dl className="podaci">
                             <div><dt>Termin</dt><dd>{Number.isNaN(datum.getTime()) ? "Nije naveden" : <time dateTime={r.termin.datumVrijeme}>{datumFormat.format(datum)}</time>}</dd></div>
                             <div><dt>Mjesto polaska</dt><dd>{r.termin?.mjestoPolaska || "Nije navedeno"}</dd></div>
-                            <div><dt>Broj ljudi</dt><dd>{r.brojMjesta}</dd></div>
+                            <div><dt>Broj ljudi</dt><dd>{uredivanje?.id === r.id ? <input 
+                                            type="number"
+                                            min="1"
+                                            className="polje-broj-ljudi"
+                                            value={uredivanje.brojMjesta}
+                                            onChange={(e) => setUredivanje({ ...uredivanje, brojMjesta: e.target.value })}
+                                            disabled={spremanje}
+                            /> : r.brojMjesta}</dd></div>
                             <div><dt>Cijena izleta po osobi</dt><dd>{r.termin?.cijena == null ? "Na upit" : cijenaFormat.format(r.termin.cijena)}</dd></div>
                             <div><dt>Dodatne usluge</dt><dd>{r.dodatneUsluge?.length ? r.dodatneUsluge.map((u) => u.naziv).join(", ") : "Bez dodatnih usluga"}</dd></div>
                         </dl>
