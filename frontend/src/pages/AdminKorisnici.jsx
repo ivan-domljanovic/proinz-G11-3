@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { dohvatiKorisnike } from "../services/adminKorisniciApi.js";
+import { dohvatiKorisnike, spremiUloge } from "../services/adminKorisniciApi.js";
+
 
 export default function AdminKorisnici() {
     const [korisnici, setKorisnici]=useState([]);
     const [ucitavanje, setUcitavanje]=useState(true); 
     const [greska, setGreska]=useState("");
+
+    const [spremanjeID, setSpremanjeID]=useState(null);
+    const [poruka, setPoruka]=useState(null);
 
 
     useEffect(() => {
@@ -27,7 +31,39 @@ export default function AdminKorisnici() {
             });
 
         return () => controller.abort();
-    }, []);
+    }, [])
+
+
+    //ukljuci/iskljuci jednu ulogu jednom korisniku
+    function promijeniUlogu(korisnikId, uloga) {
+        setKorisnici((prethodni) =>
+            prethodni.map((k) => {
+                if (k.id !== korisnikId){
+                    return k;
+                }
+
+                const imaUlogu=k.uloge.includes(uloga);
+                const noveUloge=imaUlogu ? k.uloge.filter((u) => u !== uloga) : [...k.uloge, uloga];                 
+                return {...k, uloge: noveUloge };
+            }),
+        );
+    }
+
+    async function spremi(k){
+        setSpremanjeID(k.id);
+        setPoruka(null);
+
+        try {
+            const novi=await spremiUloge(k.id, k.uloge);
+            setKorisnici((prethodni) => prethodni.map((x) => (x.id === k.id ? novi : x)));
+            setPoruka({ id: k.id, tekst: "Uloge su spremljene.", uspjeh: true });
+        } catch (error){
+            setPoruka({id: k.id, tekst: error.message, uspjeh: false});
+        } finally {
+            setSpremanjeID(null);
+        }
+
+    }
 
     return (
         <section className="admin-korisnici">
@@ -39,7 +75,44 @@ export default function AdminKorisnici() {
             ) : greska ? (
                 <p className="poruka greska" role="alert">{greska}</p>
             ) : (
-                <p>Broj korisnika: {korisnici.length}</p>
+                                <div className="tablica-omot">
+                    <table className="tablica-korisnika">
+                        <thead>
+                            <tr>
+                                <th>Ime</th>
+                                <th>E-pošta</th>
+                                <th>Vodič</th>
+                                <th>Organizator</th>
+                                <th>Administrator</th>
+                                <th><span className="vizualno-skriveno">Spremanje</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {korisnici.map((k) => (
+                                <tr key={k.id}>
+                                    <td>{k.ime}</td>
+                                    <td>{k.email}</td>
+                                    <td><input type="checkbox" aria-label={`Vodič: ${k.ime}`} checked={k.uloge.includes("VODIC")} onChange={() => promijeniUlogu(k.id, "VODIC")} /></td>
+                                    <td><input type="checkbox" aria-label={`Organizator: ${k.ime}`} checked={k.uloge.includes("ORGANIZATOR")} onChange={() => promijeniUlogu(k.id, "ORGANIZATOR")} /></td>
+                                    <td><input type="checkbox" aria-label={`Administrator: ${k.ime}`} checked={k.uloge.includes("ADMINISTRATOR")} onChange={() => promijeniUlogu(k.id, "ADMINISTRATOR")} /></td>
+                                    <td className="stupac-spremi">
+                                        <button
+                                            type="button"
+                                            className="gumb-spremi-uloge"
+                                            disabled={spremanjeID !== null}
+                                            onClick={() => spremi(k)}
+                                        >{spremanjeID === k.id ? "Spremanje..." : "Spremi"}</button>
+                                        {poruka?.id === k.id && (
+                                            <p className={poruka.uspjeh ? "poruka-uspjeh" : "poruka-greska"} role="status">
+                                                {poruka.tekst}
+                                            </p>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
         </section>
     );

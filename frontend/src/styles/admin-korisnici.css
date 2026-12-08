@@ -1,0 +1,117 @@
+.admin-korisnici {
+  padding-block: 48px 72px;      
+}
+
+.admin-korisnici h1 {
+  margin-bottom: 28px;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.tablica-omot {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e2e7de;
+  border-radius: 16px;
+}
+
+.tablica-korisnika {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.tablica-korisnika th {
+  padding: 14px 20px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #647268;
+  background: #f6f7f2;
+  border-bottom: 1px solid #e2e7de;
+}
+
+.tablica-korisnika td {
+  padding: 16px 20px;
+  vertical-align: middle;
+  color: #203b32;
+  border-bottom: 1px solid #eef1eb;
+}
+
+.tablica-korisnika tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tablica-korisnika tbody tr:hover {
+  background: #fafbf8;
+}
+
+.tablica-korisnika td:first-child {
+  font-weight: 600;              
+}
+
+.tablica-korisnika td:nth-child(2) {
+  color: #647268;                
+}
+
+.tablica-korisnika th:nth-child(n + 3),
+.tablica-korisnika td:nth-child(n + 3) {
+  width: 120px;
+  text-align: center;
+}
+
+.tablica-korisnika input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #203b32;         
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .admin-korisnici {
+    padding-block: 32px 48px;
+  }
+
+  .tablica-korisnika th,
+  .tablica-korisnika td {
+    padding: 12px 14px;
+  }
+}
+
+.tablica-korisnika td.stupac-spremi {
+  width: 150px;
+  text-align: right;
+}
+
+.gumb-spremi-uloge {
+  min-height: 38px;
+  padding: 8px 18px;
+  color: #fff;
+  background: #203b32;
+  border: 1px solid #203b32;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gumb-spremi-uloge:hover:not(:disabled) {
+  background: #2f5446;
+}
+
+.gumb-spremi-uloge:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.poruka-uspjeh,
+.poruka-greska {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+}
+
+.poruka-uspjeh { color: #2f6b45; }
+.poruka-greska { color: #a33131; }
