@@ -254,7 +254,7 @@ export default function KartaIzleta({ izleti }) {
 
         const karta = kartaRef.current;
         const { lokacija } = aktivniOdabir;
-        const slojAtrakcija = L.layerGroup().addTo(karta);
+        const slojAtrakcija = L.layerGroup();
         const atrakcijePoLokaciji = new Map();
         for (const atrakcija of izletAtrakcija.atrakcije ?? []) {
             if (!imaKoordinate(atrakcija)) continue;
@@ -296,10 +296,22 @@ export default function KartaIzleta({ izleti }) {
             }
         }
 
-        rasporediOznake();
-        karta.on("zoomend", rasporediOznake);
+        function prikaziOznake() {
+            rasporediOznake();
+            slojAtrakcija.addTo(karta);
+            karta.on("zoomend", rasporediOznake);
+        }
+
+        karta.once("moveend", prikaziOznake);
+        karta.flyToBounds(oznake.map(({ koordinate }) => koordinate), {
+            padding: [48, 48],
+            maxZoom: 16,
+            duration: 1.3,
+            animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        });
 
         return () => {
+            karta.off("moveend", prikaziOznake);
             karta.off("zoomend", rasporediOznake);
             karta.closePopup();
             slojAtrakcija.remove();
@@ -413,10 +425,6 @@ export default function KartaIzleta({ izleti }) {
                                 <button type="button" className="karta-izleta-atrakcija"
                                     onClick={(event) => {
                                         event.stopPropagation();
-                                        const koordinate = izlet.atrakcije
-                                            .filter(imaKoordinate)
-                                            .map(({ latitude, longitude }) => [latitude, longitude]);
-                                        kartaRef.current.fitBounds(koordinate, { padding: [48, 48], maxZoom: 16 });
                                         setOdabir({ ...aktivniOdabir, izletAtrakcija: izlet });
                                     }}>
                                     Prikaži atrakcije
