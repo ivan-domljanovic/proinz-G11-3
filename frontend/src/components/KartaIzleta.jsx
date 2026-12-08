@@ -122,7 +122,7 @@ export default function KartaIzleta({ izleti }) {
                 const koordinate = [coords.latitude, coords.longitude];
                 setPolozaj(koordinate);
                 setOdabir(null);
-                karta.setView(koordinate, Math.max(karta.getZoom(), 12));
+                karta.panTo(koordinate);
                 setTraziPolozaj(false);
                 setPorukuLokacije("Tvoja lokacija označena je plavom točkom.");
             },
