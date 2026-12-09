@@ -58,3 +58,29 @@ export async function dohvatiIzlet(id, signal) {
 
   return izlet;
 }
+
+export async function dohvatiRecenzijeIzleta(id, signal) {
+  const odgovor=await fetch(`/api/izleti/${encodeURIComponent(id)}/recenzije`,{signal});
+
+  if (odgovor.status===404) {
+    throw new Error("Traženi izlet ne postoji.");
+  }
+
+  if (!odgovor.ok) {
+    throw new Error(`Dohvat nije uspio (HTTP ${odgovor.status}).`);
+  }
+
+  const tip=odgovor.headers.get("content-type") || "";
+
+  if (!tip.includes("application/json")) {
+    throw new Error("Backend nije vratio JSON.");
+  }
+
+  const recenzije=await odgovor.json();
+
+  if (!Array.isArray(recenzije)) {
+    throw new Error("Backend nije vratio popis recenzija.");
+  }
+
+  return recenzije;
+}
