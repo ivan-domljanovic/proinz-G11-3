@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { dohvatiKorisnike, spremiUloge } from "../services/adminKorisniciApi.js";
 
-
+// ⚠️ PRIVREMENO ZA TEST – OBRISATI PRIJE COMMITA
+const lazniKorisnici = [
+    { id: 1, ime: "Lucija", email: "lucija@primjer.hr", uloge: ["KORISNIK", "ADMINISTRATOR"] },
+    { id: 2, ime: "Mate", email: "mate@primjer.hr", uloge: ["KORISNIK", "VODIC"] },
+    { id: 3, ime: "Deni", email: "deni@primjer.hr", uloge: ["KORISNIK"] },
+    { id: 4, ime: null, email: "anonimni@test.com", uloge: ["KORISNIK", "ORGANIZATOR"] },
+];
 export default function AdminKorisnici() {
     const [korisnici, setKorisnici]=useState([]);
     const [ucitavanje, setUcitavanje]=useState(true); 
@@ -10,8 +16,13 @@ export default function AdminKorisnici() {
     const [spremanjeID, setSpremanjeID]=useState(null);
     const [poruka, setPoruka]=useState(null);
 
+    const [pretraga, setPretraga]=useState("");
 
     useEffect(() => {
+                // ⚠️ PRIVREMENO ZA TEST – OBRISATI PRIJE COMMITA
+        setKorisnici(lazniKorisnici);
+        setUcitavanje(false);
+        return;
         const controller=new AbortController();
         dohvatiKorisnike(controller.signal)
             .then((podaci) => {
@@ -65,6 +76,10 @@ export default function AdminKorisnici() {
 
     }
 
+    const prikazaniKorisnici=korisnici.filter((k)=> (k.ime ?? "").toLowerCase().includes(pretraga.toLowerCase())
+                                                ||  (k.email ?? "").toLowerCase().includes(pretraga.toLowerCase()));
+
+
     return (
         <section className="admin-korisnici">
             <p className="nadnaslov">ADMINISTRACIJA</p>
@@ -75,7 +90,16 @@ export default function AdminKorisnici() {
             ) : greska ? (
                 <p className="poruka greska" role="alert">{greska}</p>
             ) : (
-                                <div className="tablica-omot">
+                <>
+                    <input 
+                        type="search"
+                        className="pretraga-korisnika"
+                        placeholder="Pretraži po imenu ili e-pošti"
+                        value={pretraga}
+                        onChange={(e)=>setPretraga(e.target.value)}
+                    />
+
+                <div className="tablica-omot">
                     <table className="tablica-korisnika">
                         <thead>
                             <tr>
@@ -88,7 +112,7 @@ export default function AdminKorisnici() {
                             </tr>
                         </thead>
                         <tbody>
-                            {korisnici.map((k) => (
+                            {prikazaniKorisnici.map((k) => (
                                 <tr key={k.id}>
                                     <td>{k.ime}</td>
                                     <td>{k.email}</td>
@@ -113,6 +137,10 @@ export default function AdminKorisnici() {
                         </tbody>
                     </table>
                 </div>
+                {prikazaniKorisnici.length===0 && (
+                    <p className="poruka">Nijedan korisnik ne odgovara pretrazi.</p>
+                )}
+            </>
             )}
         </section>
     );

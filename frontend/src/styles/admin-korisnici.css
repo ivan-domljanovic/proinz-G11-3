@@ -115,3 +115,29 @@
 
 .poruka-uspjeh { color: #2f6b45; }
 .poruka-greska { color: #a33131; }
+
+
+.pretraga-korisnika {
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  font: inherit;
+  color: #203b32;
+  background: #fff;
+  border: 1px solid #e2e7de;
+  border-radius: 12px;
+}
+
+.pretraga-korisnika::placeholder {
+  color: #9aa59d;
+}
+
+.pretraga-korisnika:focus-visible {
+  outline: 2px solid #52705c;
+  outline-offset: 1px;
+}
+
+.admin-korisnici .tablica-omot + .poruka {
+  margin-top: 16px;
+}
