@@ -2,6 +2,7 @@ import {useEffect, useRef} from "react";
 import TerminiIzleta from "./TerminiIzleta";
 import PregledRezervacije from "./PregledRezervacije.jsx";
 import {cijenaFormat} from "../utils/formatiranje";
+import RecenzijeIzleta from "./RecenzijeIzleta.jsx";
 
 export default function DetaljiIzleta({izlet, onNatrag}){
     const atrakcije = izlet.atrakcije ?? [];
@@ -91,6 +92,7 @@ export default function DetaljiIzleta({izlet, onNatrag}){
                             </ul>
                         )}
                     </section>
+                    <RecenzijeIzleta izletId={izlet.id}/>
                 </div>
 
                 <aside className="detalji-rezervacija">
