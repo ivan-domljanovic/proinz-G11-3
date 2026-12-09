@@ -33,6 +33,7 @@ const greskeLokacije = {
 };
 
 const formatUdaljenosti = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
+const trajanjeAnimacijeAtrakcija = 1.3;
 
 function prikaziUdaljenost(polozaj, odrediste) {
     const metri = Math.round(L.latLng(polozaj).distanceTo(odrediste));
@@ -253,7 +254,7 @@ export default function KartaIzleta({ izleti }) {
         if (!izletAtrakcija) return;
 
         const karta = kartaRef.current;
-        const { lokacija } = aktivniOdabir;
+        const { lokacija, prethodniPrikaz } = aktivniOdabir;
         const slojAtrakcija = L.layerGroup();
         const atrakcijePoLokaciji = new Map();
         for (const atrakcija of izletAtrakcija.atrakcije ?? []) {
@@ -306,18 +307,33 @@ export default function KartaIzleta({ izleti }) {
         const padding = L.point(48, 48);
         const maxZoom = 16;
         const ciljniZum = Math.min(karta.getBoundsZoom(granice, false, padding.multiplyBy(2)), maxZoom);
-        const animiraj = karta.getZoom() !== ciljniZum
-            && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const omogucenaAnimacija = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const animiraj = karta.getZoom() !== ciljniZum && omogucenaAnimacija;
+
+        function vratiPrikaz() {
+            karta.off("moveend", prikaziOznake);
+            slojAtrakcija.remove();
+
+            const { srediste, zum } = prethodniPrikaz;
+            if (karta.getZoom() === zum && karta.getCenter().equals(srediste)) {
+                karta.stop();
+                return;
+            }
+            karta.flyTo(srediste, zum, { duration: trajanjeAnimacijeAtrakcija, animate: omogucenaAnimacija });
+        }
+
+        karta.on("click", vratiPrikaz);
 
         if (animiraj) {
             karta.once("moveend", prikaziOznake);
-            karta.flyToBounds(granice, { padding, maxZoom, duration: 1.3 });
+            karta.flyToBounds(granice, { padding, maxZoom, duration: trajanjeAnimacijeAtrakcija });
         } else {
             karta.fitBounds(granice, { padding, maxZoom, animate: false });
             prikaziOznake();
         }
 
         return () => {
+            karta.off("click", vratiPrikaz);
             karta.off("moveend", prikaziOznake);
             karta.off("zoomend", rasporediOznake);
             karta.closePopup();
@@ -437,7 +453,12 @@ export default function KartaIzleta({ izleti }) {
                                 <button type="button" className="karta-izleta-atrakcija"
                                     onClick={(event) => {
                                         event.stopPropagation();
-                                        setOdabir({ ...aktivniOdabir, izletAtrakcija: izlet });
+                                        const karta = kartaRef.current;
+                                        setOdabir({
+                                            ...aktivniOdabir,
+                                            izletAtrakcija: izlet,
+                                            prethodniPrikaz: { srediste: karta.getCenter(), zum: karta.getZoom() },
+                                        });
                                     }}>
                                     Prikaži atrakcije
                                 </button>
