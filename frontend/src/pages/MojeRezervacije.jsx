@@ -126,7 +126,10 @@ export default function MojeRezervacije() {
                 <p className="nadnaslov">VAŠI DOŽIVLJAJI</p>
                 <h1>Moje rezervacije</h1>
             </div>
-            <button type="button" className="gumb-natrag" disabled={ucitavanje || otkazivanje !== null} onClick={() => setPokusaj((p) => p + 1)}>Osvježi status</button>
+            <div className="kontrole-ponude">
+                <Link className="gumb-natrag" to="/?prikaz=karta">Otvori kartu izleta</Link>
+                <button type="button" className="gumb-natrag" disabled={ucitavanje || otkazivanje !== null} onClick={() => setPokusaj((p) => p + 1)}>Osvježi status</button>
+            </div>
         </header>
         {obavijest && <p role="status">{obavijest}</p>}
         {ucitavanje ? <p className="poruka" role="status">Učitavanje rezervacija...</p>
