@@ -137,3 +137,34 @@
 .gumb-prijava-rezervacije:hover {
   background: #355747;
 }
+
+
+.detalji-navigacija {
+  position: sticky;         
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 28px;
+  margin-bottom: 28px;
+  padding: 14px 4px;
+  overflow-x: auto;          
+  background: #f6f7f2;       
+  border-bottom: 1px solid #dce2d8;
+  white-space: nowrap;
+}
+
+.detalji-navigacija a {
+  color: #203b32;
+  font-weight: 600;
+  text-decoration: none;
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+}
+
+.detalji-navigacija a:hover {
+  border-bottom-color: #203b32;   
+}
+
+.detalji-blok {
+  scroll-margin-top: 80px;
+}

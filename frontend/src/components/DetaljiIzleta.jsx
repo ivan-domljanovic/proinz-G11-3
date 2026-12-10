@@ -36,16 +36,23 @@ export default function DetaljiIzleta({izlet, onNatrag}){
                 </p>
             </header>
 
+            <nav className="detalji-navigacija" aria-label="Dijelovi stranice izleta">
+                <a href="#o-izletu">O izletu</a>
+                <a href="#atrakcije">Atrakcije</a>
+                <a href="#uskuge">Usluge</a>
+                <a href="#recenzije">Recenzije</a>
+            </nav>
+
             <div className="detalji-raspored">
                 <div className="detalji-sadrzaj">
-                    <section className="detalji-blok">
+                    <section className="detalji-blok" id="o-izletu">
                         <h3>O izletu</h3>
                         <p className="detalji-opis">
                             {izlet.opis || "Opis jos nije dostupan."}
                         </p>
                     </section>
 
-                    <section className="detalji-blok">
+                    <section className="detalji-blok" id="atrakcije">
                         <h3>Što ćemo posjetiti</h3>
                         {atrakcije.length === 0 ? (
                             <p>Atrakcije još nisu navedene</p>
@@ -64,7 +71,7 @@ export default function DetaljiIzleta({izlet, onNatrag}){
                         }
                     </section>
 
-                    <section className="detalji-blok">
+                    <section className="detalji-blok" id="usluge">
                         <h3>Dodatne usluge</h3>
 
                         {dodatneUsluge.length === 0 ? (
