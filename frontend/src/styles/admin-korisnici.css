@@ -141,3 +141,42 @@
 .admin-korisnici .tablica-omot + .poruka {
   margin-top: 16px;
 }
+
+.obrazac-resurs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.obrazac-resurs label {
+  display: grid;
+  gap: 4px;
+  color: #647268;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.obrazac-resurs input {
+  min-width: 0;
+  padding: 10px 14px;
+  font: inherit;
+  color: #203b32;
+  background: #fff;
+  border: 1px solid #e2e7de;
+  border-radius: 10px;
+}
+
+.obrazac-resurs input[type="text"] {
+  width: 260px;
+}
+
+.obrazac-resurs input[type="number"] {
+  width: 110px;
+}
+
+.obrazac-resurs input:focus-visible {
+  outline: 2px solid #52705c;
+  outline-offset: 1px;
+}
