@@ -14,6 +14,8 @@ export default function AdminResursi() {
     const [uredivanje, setUredivanje]=useState(null);
     const [spremanje, setSpremanje]=useState(false);
     const [porukaRetka, setPorukaRetka]=useState(null);
+    //za brisanje
+    const [brisanjeId, setBrisanjeId]=useState(null);
 
     useEffect(() => {
         const controller=new AbortController();
@@ -85,6 +87,22 @@ export default function AdminResursi() {
             setPorukaRetka({ id: r.id, tekst: error.message, uspjeh: false });
         } finally {
             setSpremanje(false);
+        }
+    }
+
+    async function obrisi(r) {
+        if (!window.confirm(`Sigurno obrisati "${r.naziv}"?`)) return;
+
+        setBrisanjeId(r.id);
+        setPorukaRetka(null);
+
+        try {
+            await obrisiResurs(r.id);
+            setResursi((prethodni) => prethodni.filter((x) => x.id!==r.id));
+        } catch (error) {
+            setPorukaRetka({ id: r.id, tekst: error.message, uspjeh: false });
+        } finally {
+            setBrisanjeId(null);
         }
     }
 
@@ -171,9 +189,19 @@ export default function AdminResursi() {
                                                 </button>
                                             </>
                                         ) : (
-                                            <button type="button" className="gumb-sporedni" disabled={uredivanje !== null} onClick={(()=>zapocniUredivanje(r))}>
-                                                Uredi
-                                            </button>
+                                            <>
+                                                <button type="button" className="gumb-sporedni" disabled={uredivanje !== null} onClick={() => zapocniUredivanje(r)}>
+                                                    Uredi
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="gumb-sporedni"
+                                                    disabled={uredivanje !== null || brisanjeId !== null}
+                                                    onClick={()=>obrisi(r)}
+                                                >
+                                                    {brisanjeId === r.id ? "Brisanje..." : "Obriši"}
+                                                </button>
+                                            </>
                                         )}
                                         {porukaRetka?.id === r.id && (
                                             <p className={porukaRetka.uspjeh ? "poruka-uspjeh" : "poruka-greska"} role="status">
