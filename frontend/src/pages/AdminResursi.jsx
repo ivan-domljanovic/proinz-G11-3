@@ -18,16 +18,6 @@ export default function AdminResursi() {
     const [brisanjeId, setBrisanjeId]=useState(null);
 
     useEffect(() => {
-    // PRIVREMENO – obrisati prije commita!
-    setResursi([
-        { id: 1, naziv: "Autobus (50 mjesta)", kolicina: 3 },
-        { id: 2, naziv: "Kombi", kolicina: 5 },
-        { id: 3, naziv: "Kajak", kolicina: 12 },
-    ]);
-    setUcitavanje(false);
-
-    
-        /*
         const controller=new AbortController();
 
         dohvatiResurse(controller.signal)
@@ -42,7 +32,7 @@ export default function AdminResursi() {
             } });
 
         return () => controller.abort();
-        */
+        
     }, []);
 
     async function dodaj(event) {
