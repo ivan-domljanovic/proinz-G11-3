@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 import L from "leaflet";
@@ -34,6 +34,8 @@ const greskeLokacije = {
 
 const formatUdaljenosti = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 1 });
 const trajanjeAnimacijeAtrakcija = 1.3;
+const udaljenostZaObavijest = 300;
+const udaljenostZaPonovnuObavijest = udaljenostZaObavijest + 15;
 
 function prikaziUdaljenost(polozaj, odrediste) {
     const metri = Math.round(L.latLng(polozaj).distanceTo(odrediste));
@@ -102,6 +104,12 @@ export default function KartaIzleta({ izleti }) {
     const [provjeraNijeUspjela, setProvjeraNijeUspjela] = useState(false);
     const [odabir, setOdabir] = useState(null);
     const [polozaj, setPolozaj] = useState(null);
+    const [obavijestiUkljucene, setObavijestiUkljucene] = useState(false);
+    const [porukaObavijesti, setPorukuObavijesti] = useState("");
+    const [obavijestOAtrakcijama, setObavijestOAtrakcijama] = useState([]);
+    const bliskeAtrakcije = useRef(new Set());
+    const zadnjaPracenaLokacija = useRef(null);
+    const cekaPracenuLokaciju = useRef(false);
     const [traziPolozaj, setTraziPolozaj] = useState(false);
     const [porukaLokacije, setPorukuLokacije] = useState("");
     const prijavljen = rezervacijeKorisnika?.kljucStranice === kljucStranice;
@@ -142,6 +150,15 @@ export default function KartaIzleta({ izleti }) {
     const prikazaniIzleti = useMemo(() => samoRezervirani
         ? izleti.filter((izlet) => rezerviraniIzleti.has(izlet.id))
         : izleti, [izleti, rezerviraniIzleti, samoRezervirani]);
+    const atrakcijeZaObavijesti = useMemo(() => {
+        const atrakcije = new Map();
+        for (const izlet of prikazaniIzleti) {
+            for (const atrakcija of izlet.atrakcije ?? []) {
+                if (imaKoordinate(atrakcija)) atrakcije.set(atrakcija.id, atrakcija);
+            }
+        }
+        return atrakcije;
+    }, [prikazaniIzleti]);
     const sviIzletiNaKarti = useMemo(() => grupirajIzlete(izleti), [izleti]);
     const { lokacije, bezKoordinata } = useMemo(() => samoRezervirani
         ? grupirajIzlete(prikazaniIzleti)
@@ -250,6 +267,87 @@ export default function KartaIzleta({ izleti }) {
         return () => oznaka.remove();
     }, [polozaj]);
 
+    const prikaziPolozaj = useCallback((koordinate) => {
+        const karta = kartaRef.current;
+        if (!karta) return;
+
+        cekaPracenuLokaciju.current = false;
+        setPolozaj(koordinate);
+        setOdabir(null);
+        karta.panTo(koordinate);
+        setTraziPolozaj(false);
+        setPorukuLokacije("Tvoja lokacija označena je plavom točkom.");
+    }, []);
+
+    useEffect(() => {
+        if (!obavijestiUkljucene) return;
+
+        const geolokacija = navigator.geolocation;
+        const bliske = bliskeAtrakcije.current;
+        for (const id of bliske) {
+            if (!atrakcijeZaObavijesti.has(id)) bliske.delete(id);
+        }
+
+        let aktivno = true;
+        const pracenje = geolokacija.watchPosition(({ coords }) => {
+            if (!aktivno || document.hidden) return;
+            const koordinate = [coords.latitude, coords.longitude];
+            zadnjaPracenaLokacija.current = koordinate;
+            if (cekaPracenuLokaciju.current) prikaziPolozaj(koordinate);
+
+            if (coords.accuracy > udaljenostZaObavijest) {
+                setPorukuObavijesti("Čekanje preciznije lokacije…");
+                return;
+            }
+
+            setPorukuObavijesti("");
+            const lokacija = L.latLng(koordinate);
+            const nove = [];
+            for (const [id, atrakcija] of atrakcijeZaObavijesti) {
+                const udaljenost = lokacija.distanceTo([atrakcija.latitude, atrakcija.longitude]);
+                if (udaljenost > udaljenostZaPonovnuObavijest) {
+                    bliske.delete(id);
+                } else if (udaljenost <= udaljenostZaObavijest && !bliske.has(id)) {
+                    bliske.add(id);
+                    nove.push(atrakcija.naziv);
+                }
+            }
+            if (nove.length > 0) setObavijestOAtrakcijama(nove);
+        }, ({ code }) => {
+            if (!aktivno) return;
+            const poruka = greskeLokacije[code] ?? "Dohvat lokacije nije uspio.";
+            setPorukuObavijesti(poruka);
+            if (cekaPracenuLokaciju.current) {
+                cekaPracenuLokaciju.current = false;
+                setTraziPolozaj(false);
+                setPorukuLokacije(poruka);
+            }
+            if (code === 1) setObavijestiUkljucene(false);
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+
+        return () => {
+            aktivno = false;
+            geolokacija.clearWatch(pracenje);
+        };
+    }, [atrakcijeZaObavijesti, obavijestiUkljucene, prikaziPolozaj]);
+
+    function promijeniObavijesti(ukljucene) {
+        if (ukljucene && !navigator.geolocation) {
+            setPorukuObavijesti("Lokacija nije dostupna u ovom pregledniku ili na ovoj adresi.");
+            return;
+        }
+        bliskeAtrakcije.current.clear();
+        zadnjaPracenaLokacija.current = null;
+        if (cekaPracenuLokaciju.current) {
+            cekaPracenuLokaciju.current = false;
+            setTraziPolozaj(false);
+            setPorukuLokacije("");
+        }
+        setObavijestOAtrakcijama([]);
+        setPorukuObavijesti(ukljucene ? "Dohvaćanje lokacije…" : "");
+        setObavijestiUkljucene(ukljucene);
+    }
+
     useEffect(() => {
         if (!izletAtrakcija) return;
 
@@ -349,18 +447,14 @@ export default function KartaIzleta({ izleti }) {
 
         setTraziPolozaj(true);
         setPorukuLokacije("Dohvaćanje lokacije…");
-        navigator.geolocation.getCurrentPosition(
-            ({ coords }) => {
-                const karta = kartaRef.current;
-                if (!karta) return;
+        if (obavijestiUkljucene) {
+            if (zadnjaPracenaLokacija.current) prikaziPolozaj(zadnjaPracenaLokacija.current);
+            else cekaPracenuLokaciju.current = true;
+            return;
+        }
 
-                const koordinate = [coords.latitude, coords.longitude];
-                setPolozaj(koordinate);
-                setOdabir(null);
-                karta.panTo(koordinate);
-                setTraziPolozaj(false);
-                setPorukuLokacije("Tvoja lokacija označena je plavom točkom.");
-            },
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => prikaziPolozaj([coords.latitude, coords.longitude]),
             ({ code }) => {
                 if (!kartaRef.current) return;
 
@@ -418,6 +512,27 @@ export default function KartaIzleta({ izleti }) {
                 </button>
                 <span role="status">{porukaLokacije}</span>
             </div>
+            <label className="karta-izleta-pracenje">
+                <input type="checkbox" checked={obavijestiUkljucene}
+                    onChange={(event) => promijeniObavijesti(event.target.checked)} />
+                Obavijesti me o atrakcijama unutar {udaljenostZaObavijest} m
+            </label>
+            <div className="karta-izleta-obavijesti" role="status">
+                {porukaObavijesti && <p>{porukaObavijesti}</p>}
+                {obavijestOAtrakcijama.length > 0 && (
+                    <div className="karta-izleta-obavijest">
+                        <span className="oznaka-atrakcije" aria-hidden="true" />
+                        <div>
+                            <strong>{obavijestOAtrakcijama.join(", ")}</strong>
+                            <p>Unutar {udaljenostZaObavijest} m od tebe</p>
+                        </div>
+                        <button type="button" aria-label="Zatvori obavijest"
+                            onClick={() => setObavijestOAtrakcijama([])}>
+                            <span aria-hidden="true">×</span>
+                        </button>
+                    </div>
+                )}
+            </div>
             <div className="karta-izleta-prikaz" ref={spremnik} role="region" aria-label="Karta dostupnih izleta" />
             {prijavljen && (
                 <div className="odabir-prikaza" role="group" aria-label="Filtriraj izlete na karti">
@@ -433,7 +548,7 @@ export default function KartaIzleta({ izleti }) {
                 <p className="karta-izleta-prazna" role="status">
                     {izletiZaProvjeru.length === 0 ? "Nema rezerviranih izleta među rezultatima."
                         : provjeraNijeUspjela ? "Provjera rezerviranih izleta nije uspjela."
-                        : "Provjera rezerviranih izleta…"}
+                            : "Provjera rezerviranih izleta…"}
                 </p>
             )}
             {aktivniOdabir && !izletAtrakcija && createPortal(
