@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { dohvatiResurse, dodajResurs } from "../services/adminResursiApi.js";
+import { dohvatiResurse, dodajResurs, izmijeniResurs, obrisiResurs } from "../services/adminResursiApi.js";
 
 
 export default function AdminResursi() {
     const [resursi, setResursi]=useState([]);
     const [ucitavanje, setUcitavanje]=useState(true);
     const [greska, setGreska]=useState("");
-
+    //za dodaj resurs
     const [noviNaziv, setNoviNaziv]=useState("");
     const [novaKolicina, setNovaKolicina]=useState("");
     const [porukaDodavanja, setPorukaDodavanja]=useState(null);
+    //za izmijeni
+    const [uredivanje, setUredivanje]=useState(null);
+    const [spremanje, setSpremanje]=useState(false);
+    const [porukaRetka, setPorukaRetka]=useState(null);
 
     useEffect(() => {
         const controller=new AbortController();
@@ -50,7 +54,39 @@ export default function AdminResursi() {
         
     }
 
+    function zapocniUredivanje(r) {
+        setUredivanje({id: r.id, naziv: r.naziv, kolicina: String(r.kolicina)});
+        setPorukaRetka(null);        
+    }
 
+    function odustaniOdUredivanja(){
+        setUredivanje(null);
+        setPorukaRetka(null);
+    }
+
+    async function spremiIzmjenu(r) {
+        const naziv=uredivanje.naziv.trim();
+        const kolicina=Number(uredivanje.kolicina);
+        if (naziv === "" || !Number.isInteger(kolicina) || kolicina < 0) {
+            setPorukaRetka({ id: r.id, tekst: "Unesite naziv i cijeli broj 0 ili veći.", uspjeh: false });
+            return;
+        }
+
+        setSpremanje(true);
+        setPorukaRetka(null);
+
+        try {
+            const izmijenjen=await izmijeniResurs(r.id, {naziv: naziv, kolicina: kolicina});
+
+            setResursi((prethodni) => prethodni.map((x) => (x.id === r.id ? izmijenjen : x)));
+            setUredivanje(null);
+            setPorukaRetka({ id: r.id, tekst: "Resurs je spremljen.", uspjeh: true });
+        } catch (error) {
+            setPorukaRetka({ id: r.id, tekst: error.message, uspjeh: false });
+        } finally {
+            setSpremanje(false);
+        }
+    }
 
     return (
         <section className="admin-korisnici">
@@ -91,13 +127,60 @@ export default function AdminResursi() {
                             <tr>
                                 <th>Naziv</th>
                                 <th>Količina</th>
+                                <th><span className="vizualno-skriveno">Radnje</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             {resursi.map((r) => (
                                 <tr key={r.id}>
-                                    <td>{r.naziv}</td>
-                                    <td>{r.kolicina}</td>
+                                    <td>
+                                        {uredivanje?.id===r.id ? (
+                                            <input
+                                                type="text"
+                                                value={uredivanje.naziv}
+                                                onChange={(e) => setUredivanje({ ...uredivanje, naziv: e.target.value})}
+                                                disabled={spremanje}
+                                            />
+                                        ) : (
+                                            r.naziv
+                                        )}
+                                    </td>
+
+                                    <td>
+                                        {uredivanje?.id===r.id ? (
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={uredivanje.kolicina}
+                                                onChange={(e) => setUredivanje({ ...uredivanje, kolicina: e.target.value})}
+                                                disabled={spremanje}
+                                            />
+                                        ) : (
+                                            r.kolicina
+                                        )}
+                                    </td>
+
+                                    <td className="stupac-spremi">
+                                        {uredivanje?.id === r.id ? (
+                                            <>
+                                                <button type="button" className="gumb-spremi-uloge" disabled={spremanje} onClick={()=>spremiIzmjenu(r)}>
+                                                    {spremanje ? "Spremanje..." : "Spremi"}
+                                                </button>
+                                                <button type="button" className="gumb-sporedni" disabled={spremanje} onClick={odustaniOdUredivanja}>
+                                                    Odustani
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <button type="button" className="gumb-sporedni" disabled={uredivanje !== null} onClick={(()=>zapocniUredivanje(r))}>
+                                                Uredi
+                                            </button>
+                                        )}
+                                        {porukaRetka?.id === r.id && (
+                                            <p className={porukaRetka.uspjeh ? "poruka-uspjeh" : "poruka-greska"} role="status">
+                                                {porukaRetka.tekst}
+                                            </p>
+                                        )}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
