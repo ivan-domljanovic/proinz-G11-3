@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
 import { dohvatiKorisnike, spremiUloge } from "../services/adminKorisniciApi.js";
 
-// ⚠️ PRIVREMENO ZA TEST – OBRISATI PRIJE COMMITA
-const lazniKorisnici = [
-    { id: 1, ime: "Lucija", email: "lucija@primjer.hr", uloge: ["KORISNIK", "ADMINISTRATOR"] },
-    { id: 2, ime: "Mate", email: "mate@primjer.hr", uloge: ["KORISNIK", "VODIC"] },
-    { id: 3, ime: "Deni", email: "deni@primjer.hr", uloge: ["KORISNIK"] },
-    { id: 4, ime: null, email: "anonimni@test.com", uloge: ["KORISNIK", "ORGANIZATOR"] },
-];
+
 export default function AdminKorisnici() {
     const [korisnici, setKorisnici]=useState([]);
     const [ucitavanje, setUcitavanje]=useState(true); 
@@ -19,10 +13,6 @@ export default function AdminKorisnici() {
     const [pretraga, setPretraga]=useState("");
 
     useEffect(() => {
-                // ⚠️ PRIVREMENO ZA TEST – OBRISATI PRIJE COMMITA
-        setKorisnici(lazniKorisnici);
-        setUcitavanje(false);
-        return;
         const controller=new AbortController();
         dohvatiKorisnike(controller.signal)
             .then((podaci) => {
