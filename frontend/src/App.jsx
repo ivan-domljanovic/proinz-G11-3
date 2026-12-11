@@ -2,13 +2,14 @@
 import "./App.css";
 import PonudaIzleta from "./pages/PonudaIzleta"
 import Zaglavlje from "./components/Zaglavlje.jsx";
-import { Routes, Route, Link} from "react-router"
+import { Routes, Route, Link, Navigate} from "react-router"
 import StranicaIzleta from "./pages/StranicaIzleta.jsx";
 import Prijava from "./pages/Prijava"
 import MojeRezervacije from "./pages/MojeRezervacije.jsx";
 import AdminIzleti from "./pages/AdminIzleti"
 import AdminKorisnici from "./pages/AdminKorisnici.jsx";
 import AdminResursi from "./pages/AdminResursi.jsx";
+import MojRacun from "./pages/MojRacun.jsx";
 
 
 export default function App() {
@@ -29,7 +30,14 @@ export default function App() {
                 />
 
                 <Route path="/login" element={<Prijava />} />
-                <Route path="/moje-rezervacije" element={<MojeRezervacije />} />
+                <Route path="/moj-racun" element={<MojRacun />}>
+                    <Route index element={<p className="poruka">Pregled – uskoro.</p>} />
+                    <Route path="rezervacije" element={<MojeRezervacije />} />
+                    <Route path="recenzije" element={<p className="poruka">Recenzije – uskoro.</p>} />
+                    <Route path="kalendar" element={<p className="poruka">Kalendar – uskoro.</p>} />
+                    <Route path="profil" element={<p className="poruka">Profil – uskoro.</p>} />
+                </Route>
+                <Route path="/moje-rezervacije" element={<Navigate to="/moj-racun/rezervacije" replace />} />
                 <Route
                 path="*"
                 element={
