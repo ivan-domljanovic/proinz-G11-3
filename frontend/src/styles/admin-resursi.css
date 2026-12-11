@@ -1,48 +1,59 @@
-.tablica-resursa td:nth-child(2) {
+.tablica-korisnika.tablica-resursa td:nth-child(2) {
   color: inherit;
   font-variant-numeric: tabular-nums;
 }
 
-.tablica-resursa input {
-  width: 100%;
-  max-width: 240px;
-  padding: 6px 8px;
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
-  font: inherit;
+.tablica-korisnika.tablica-resursa .stupac-spremi {
+  white-space: nowrap;
+  text-align: right;
 }
 
-.tablica-resursa input[type="number"] {
-  max-width: 90px;
+.tablica-korisnika.tablica-resursa .stupac-spremi button {
+  display: inline-block;
+  width: auto;
 }
 
-.tablica-resursa .stupac-spremi button + button {
+.tablica-korisnika.tablica-resursa .stupac-spremi button + button {
   margin-left: 8px;
 }
 
-.tablica-resursa .gumb-sporedni {
-  padding: 6px 12px;
+.tablica-korisnika.tablica-resursa input {
+  width: 100%;
+  max-width: 260px;
+  padding: 8px 10px;
   border: 1px solid #d0d5dd;
-  border-radius: 6px;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.tablica-korisnika.tablica-resursa input[type="number"] {
+  max-width: 100px;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-sporedni {
+  padding: 8px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
   background: #fff;
   font: inherit;
   cursor: pointer;
 }
 
-.tablica-resursa .gumb-sporedni:hover:not(:disabled) {
+.tablica-korisnika.tablica-resursa .gumb-sporedni:hover:not(:disabled) {
   background: #f2f4f7;
 }
 
-.tablica-resursa .gumb-sporedni:disabled {
+.tablica-korisnika.tablica-resursa .gumb-sporedni:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.tablica-resursa .gumb-obrisi {
+.tablica-korisnika.tablica-resursa .gumb-obrisi {
   color: #b42318;
   border-color: #fda29b;
 }
 
-.tablica-resursa .gumb-obrisi:hover:not(:disabled) {
+.tablica-korisnika.tablica-resursa .gumb-obrisi:hover:not(:disabled) {
   background: #fef3f2;
 }
