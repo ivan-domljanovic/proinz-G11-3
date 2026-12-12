@@ -3,6 +3,7 @@ package hr.fer.progi.backend.service.impl;
 import hr.fer.progi.backend.dto.request.IzletCreateRequest;
 import hr.fer.progi.backend.dto.request.IzletSearchRequest;
 import hr.fer.progi.backend.dto.request.IzletUpdateRequest;
+import hr.fer.progi.backend.dto.response.IzletStatistikaResponse;
 import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.model.Izlet;
@@ -153,5 +154,16 @@ public class IzletServiceImpl implements IzletService {
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
+    }
+
+    @Override
+    public IzletStatistikaResponse dohvatiStatistikuIzleta(Long id) {
+        var izlet = getIzlet(id);
+        return izletRepository.dohvatiStatistikuIzleta(izlet);
+    }
+
+    @Override
+    public List<IzletStatistikaResponse> dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno() {
+        return izletRepository.dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno();
     }
 }

@@ -3,6 +3,7 @@ package hr.fer.progi.backend.service;
 import hr.fer.progi.backend.dto.request.IzletCreateRequest;
 import hr.fer.progi.backend.dto.request.IzletSearchRequest;
 import hr.fer.progi.backend.dto.request.IzletUpdateRequest;
+import hr.fer.progi.backend.dto.response.IzletStatistikaResponse;
 import hr.fer.progi.backend.model.Izlet;
 import hr.fer.progi.backend.model.Termin;
 
@@ -24,4 +25,8 @@ public interface IzletService {
     List<Termin> dohvatiTermineIzleta(Long id);
 
     Map<Long, List<Termin>> pretraziIzlete(IzletSearchRequest request);
+
+    IzletStatistikaResponse dohvatiStatistikuIzleta(Long id);
+
+    List<IzletStatistikaResponse> dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno();
 }
