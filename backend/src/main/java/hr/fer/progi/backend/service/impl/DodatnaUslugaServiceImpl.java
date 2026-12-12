@@ -2,6 +2,7 @@ package hr.fer.progi.backend.service.impl;
 
 import hr.fer.progi.backend.dto.request.DUslugeCreateRequest;
 import hr.fer.progi.backend.dto.request.DUslugeUpdateRequest;
+import hr.fer.progi.backend.dto.response.DodatnaUslugaStatistikaResponse;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.model.DodatnaUsluga;
 import hr.fer.progi.backend.repository.DodatnaUslugaRepository;
@@ -54,5 +55,16 @@ public class DodatnaUslugaServiceImpl implements DodatnaUslugaService {
             throw new ResourceNotFoundException("Dodatna usluga s tim id ne postoji");
 
         dodatnaUslugaRepository.deleteById(id);
+    }
+
+    @Override
+    public DodatnaUslugaStatistikaResponse dohvatiStatistikuDodatneUsluge(Long id) {
+        var usluga = getDodatnaUsluga(id);
+        return dodatnaUslugaRepository.dohvatiStatistikuDodatneUsluge(usluga);
+    }
+
+    @Override
+    public List<DodatnaUslugaStatistikaResponse> dohvatiStatistikuSvihDodatnihUslugaSortiranoPoPopularnostiSilazno() {
+        return dodatnaUslugaRepository.dohvatiStatistikuSvihDodatnihUslugaSortiranoPoPopularnostiSilazno();
     }
 }
