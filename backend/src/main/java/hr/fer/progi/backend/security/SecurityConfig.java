@@ -45,7 +45,8 @@ public class SecurityConfig {
                                         "/api/izleti", "/api/izleti/**",
                                         "/api/resursi", "/api/resursi/**",
                                         "/api/atrakcije", "/api/atrakcije/**",
-                                        "/api/dodatne-usluge", "/api/dodatne-usluge/**").hasAnyRole(
+                                        "/api/dodatne-usluge", "/api/dodatne-usluge/**",
+                                        "/api/statistika/**").hasAnyRole(
                                         Uloga.ADMINISTRATOR.name(),
                                         Uloga.ORGANIZATOR.name())
 
