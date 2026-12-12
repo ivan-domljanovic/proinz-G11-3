@@ -1,6 +1,7 @@
 package hr.fer.progi.backend.service.impl;
 
 import hr.fer.progi.backend.dto.request.*;
+import hr.fer.progi.backend.dto.response.TerminStatistikaResponse;
 import hr.fer.progi.backend.enums.Uloga;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.exception.ResursAlreadyAllocatedException;
@@ -255,5 +256,16 @@ public class TerminServiceImpl implements TerminService {
                 );
             }
         }
+    }
+
+    @Override
+    public TerminStatistikaResponse dohvatiStatistikuTermina(Long id) {
+        Termin termin = getTermin(id);
+        return terminRepository.dohvatiStatistikuTermina(termin);
+    }
+
+    @Override
+    public List<TerminStatistikaResponse> dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno() {
+        return terminRepository.dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno();
     }
 }

@@ -1,5 +1,6 @@
 package hr.fer.progi.backend.repository;
 
+import hr.fer.progi.backend.dto.response.TerminStatistikaResponse;
 import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.model.Termin;
 import jakarta.persistence.LockModeType;
@@ -57,5 +58,68 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Termin t WHERE t.id = :id")
     Optional<Termin> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+            SELECT new hr.fer.progi.backend.dto.response.TerminStatistikaResponse(
+                t.izlet.naziv,
+                CAST(SUM(CASE WHEN r.status = 'REALIZIRANO' THEN 1 ELSE 0 END) AS INTEGER),
+                CAST(SUM(CASE WHEN r.status = 'OTKAZANO' THEN 1 ELSE 0 END) AS INTEGER),
+                (SELECT AVG(ri.ocjena)
+                 FROM RecenzijaIzleta ri
+                 WHERE ri.rezervacija.termin = t),
+                (SELECT AVG(rv.ocjena)
+                 FROM RecenzijaVodica rv
+                 WHERE rv.rezervacija.termin = t),
+                CASE WHEN t.kapacitet = 0
+                     THEN 0.0
+                     ELSE CAST(SUM(CASE WHEN r.status = 'REALIZIRANO'
+                                        THEN r.brojMjesta
+                                        ELSE 0
+                                   END) AS DOUBLE) / CAST(t.kapacitet AS DOUBLE)
+                END,
+                COALESCE(SUM(CASE WHEN r.status = 'REALIZIRANO'
+                                  THEN r.brojMjesta * t.cijena
+                                  ELSE 0.0
+                             END), 0.0)
+            )
+            FROM Termin t
+            LEFT JOIN t.rezervacije r
+            WHERE t = :termin
+            GROUP BY t.id, t.izlet.naziv, t.kapacitet
+            """)
+    TerminStatistikaResponse dohvatiStatistikuTermina(@Param("termin") Termin termin);
+
+    @Query("""
+            SELECT new hr.fer.progi.backend.dto.response.TerminStatistikaResponse(
+                t.izlet.naziv,
+                CAST(SUM(CASE WHEN r.status = 'REALIZIRANO' THEN 1 ELSE 0 END) AS INTEGER),
+                CAST(SUM(CASE WHEN r.status = 'OTKAZANO' THEN 1 ELSE 0 END) AS INTEGER),
+                (SELECT AVG(ri.ocjena)
+                 FROM RecenzijaIzleta ri
+                 WHERE ri.rezervacija.termin = t),
+                (SELECT AVG(rv.ocjena)
+                 FROM RecenzijaVodica rv
+                 WHERE rv.rezervacija.termin = t),
+                CASE WHEN t.kapacitet = 0
+                     THEN 0.0
+                     ELSE CAST(SUM(CASE WHEN r.status = 'REALIZIRANO'
+                                        THEN r.brojMjesta
+                                        ELSE 0
+                                   END) AS DOUBLE) / CAST(t.kapacitet AS DOUBLE)
+                END,
+                COALESCE(SUM(CASE WHEN r.status = 'REALIZIRANO'
+                                  THEN r.brojMjesta * t.cijena
+                                  ELSE 0.0
+                             END), 0.0)
+            )
+            FROM Termin t
+            LEFT JOIN t.rezervacije r
+            GROUP BY t.id, t.izlet.naziv, t.kapacitet
+            ORDER BY SUM(CASE WHEN r.status = 'REALIZIRANO'
+                              THEN r.brojMjesta
+                              ELSE 0
+                         END) DESC
+            """)
+    List<TerminStatistikaResponse> dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno();
 }
 

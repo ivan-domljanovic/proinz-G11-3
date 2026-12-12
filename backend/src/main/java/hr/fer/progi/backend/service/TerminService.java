@@ -1,6 +1,7 @@
 package hr.fer.progi.backend.service;
 
 import hr.fer.progi.backend.dto.request.*;
+import hr.fer.progi.backend.dto.response.TerminStatistikaResponse;
 import hr.fer.progi.backend.model.Termin;
 import hr.fer.progi.backend.model.TerminResurs;
 
@@ -32,4 +33,7 @@ public interface TerminService {
     TerminResurs azurirajKolicinuResursaTerminu(Long terminId, Long resursId,
                                                 TerminResursUpdateRequest request);
 
+    TerminStatistikaResponse dohvatiStatistikuTermina(Long id);
+
+    List<TerminStatistikaResponse> dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno();
 }
