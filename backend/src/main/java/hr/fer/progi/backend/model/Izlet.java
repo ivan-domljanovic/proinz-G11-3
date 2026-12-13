@@ -31,7 +31,7 @@ public class Izlet {
     @ManyToMany(fetch = FetchType.EAGER)
     private List<DodatnaUsluga> dodatneUsluge;
 
-    @OneToMany(mappedBy = "izlet")
+    @OneToMany(mappedBy = "izlet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Termin> termini;
 
     public Izlet(String naziv, String opis, String kategorijaAktivnosti, String lokacija,

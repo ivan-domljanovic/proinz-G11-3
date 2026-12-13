@@ -47,10 +47,10 @@ public class Termin {
     )
     private Set<Korisnik> vodici;
 
-    @OneToMany(mappedBy = "termin")
+    @OneToMany(mappedBy = "termin", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Rezervacija> rezervacije = new ArrayList<>();
 
-    @OneToMany(mappedBy = "termin")
+    @OneToMany(mappedBy = "termin", cascade = CascadeType.ALL)
     private List<TerminResurs> resursi;
 
     public Termin(LocalDateTime datumVrijeme, Integer kapacitet, String mjestoPolaska,

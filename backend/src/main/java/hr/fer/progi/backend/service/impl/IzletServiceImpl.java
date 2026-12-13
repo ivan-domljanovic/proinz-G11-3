@@ -70,6 +70,9 @@ public class IzletServiceImpl implements IzletService {
     public void obrisiIzlet(Long id) {
         if (!izletRepository.existsById(id))
             throw new ResourceNotFoundException("Izlet s tim id ne postoji");
+
+        //todo: poslati email korisnicima koji su rezervirali termin izleta koji se briše
+
         izletRepository.deleteById(id);
     }
 
