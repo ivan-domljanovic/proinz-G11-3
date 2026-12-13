@@ -92,6 +92,20 @@ export function spremiTermin(id, podaci) {
     );
 }
 
+export async function dohvatiVodice(signal) {
+    const korisnici = await zahtjev("/api/admin/korisnici", { signal });
+    return korisnici.filter(({ uloge }) => uloge.includes("VODIC"))
+        .map(({ id, ime, prezime }) => ({ id, naziv: `${ime} ${prezime}` }));
+}
+
+export function spremiVodiceTermina(id, vodici) {
+    return zahtjev(`/api/termini/${id}/vodici`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vodici }),
+    });
+}
+
 export function obrisiTermin(id) {
     return zahtjev(`/api/termini/${id}`, {
         method: "DELETE",

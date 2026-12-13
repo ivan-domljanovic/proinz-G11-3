@@ -216,3 +216,15 @@
   background: #fff5f4;
   cursor: not-allowed;
 }
+
+.admin-termini .kartica.admin-termin-upozorenje {
+  border-color: #c58a00;
+  box-shadow: 0 0 0 1px #c58a00;
+}
+
+.admin-termin-upozorenje-tekst {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff3cc;
+  color: #694900;
+}

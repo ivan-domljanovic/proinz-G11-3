@@ -46,6 +46,7 @@ public class BackendApplication {
                     terminResursRepository.count() > 0 ||
                     recenzijaIzletaRepository.count() > 0 ||
                     recenzijaVodicaRepository.count() > 0) {
+                dodajProbneVodice(korisnikRepository);
                 System.out.println("VEC IMA NESTO U BAZI");
                 return;
             }
@@ -85,6 +86,7 @@ public class BackendApplication {
             drugiVodic.setSub("dummy-vodic-petra");
             drugiVodic.setUloge(Set.of(Uloga.KORISNIK, Uloga.VODIC));
             drugiVodic = korisnikRepository.save(drugiVodic);
+            dodajProbneVodice(korisnikRepository);
 
             Atrakcija sljeme = new Atrakcija();
             sljeme.setNaziv("Sljeme");
@@ -302,5 +304,27 @@ public class BackendApplication {
 
             System.out.println("Dummy podaci uspješno spremljeni.");
         };
+    }
+    private void dodajProbneVodice(KorisnikRepository korisnikRepository) {
+        var vodici = List.of(
+                List.of("Luka", "Kovač", "luka"),
+                List.of("Mia", "Horvat", "mia"),
+                List.of("Ivan", "Babić", "ivan"),
+                List.of("Sara", "Novak", "sara"),
+                List.of("Filip", "Marić", "filip")
+        );
+
+        for (var podaci : vodici) {
+            String sub = "dummy-vodic-" + podaci.get(2);
+            if (korisnikRepository.findBySub(sub).isEmpty()) {
+                Korisnik vodic = new Korisnik();
+                vodic.setIme(podaci.get(0));
+                vodic.setPrezime(podaci.get(1));
+                vodic.setEmail(sub + "@example.com");
+                vodic.setSub(sub);
+                vodic.setUloge(Set.of(Uloga.KORISNIK, Uloga.VODIC));
+                korisnikRepository.save(vodic);
+            }
+        }
     }
 }

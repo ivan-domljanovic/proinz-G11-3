@@ -1,5 +1,7 @@
 import {useEffect, useRef, useState} from "react";
-import { dohvatiTermineZaUpravljanje, spremiTermin, obrisiTermin } from "../services/adminIzletiApi.js";
+import {
+    dohvatiTermineZaUpravljanje, dohvatiVodice, spremiTermin, spremiVodiceTermina, obrisiTermin,
+} from "../services/adminIzletiApi.js";
 import {cijenaFormat, datumFormat} from "../utils/formatiranje"
 
 
@@ -10,7 +12,28 @@ const prazanTermin = {
     kapacitet: "",
     slobodnaMjesta: "",
     trajanjeMinuta: "",
+    potrebanBrojVodica: "",
 };
+
+function upozorenjaTermina(termin, dodijeljeniVodici, datum) {
+    const nedostaje = [
+        [datum == null, "datum i vrijeme"],
+        [!termin.mjestoPolaska?.trim(), "mjesto polaska"],
+        [termin.cijena == null, "cijena"],
+        [termin.trajanjeMinuta == null, "trajanje"],
+        [termin.kapacitet == null, "kapacitet"],
+    ].filter(([prazno]) => prazno).map(([, naziv]) => naziv);
+    const potrebanBroj = termin.potrebanBrojVodica;
+    const upozorenja = [];
+
+    if (nedostaje.length) upozorenja.push(`Nedostaje: ${nedostaje.join(", ")}.`);
+    if (dodijeljeniVodici?.length === 0 && potrebanBroj !== 0) {
+        upozorenja.push("Vodič još nije dodijeljen.");
+    } else if (potrebanBroj != null && dodijeljeniVodici?.length < potrebanBroj) {
+        upozorenja.push(`Nedostaje još vodiča: ${potrebanBroj - dodijeljeniVodici.length}.`);
+    }
+    return upozorenja.join(" ");
+}
 
 export default function AdminTermini({izletId}){
     const [termini, setTermini] = useState([]);
@@ -23,7 +46,17 @@ export default function AdminTermini({izletId}){
     const [poruka, setPoruka] = useState("");
     const [pokusaj, setPokusaj] = useState(0);
     const [spreman, setSpreman] = useState(false);
+    const [vodici, setVodici] = useState([]);
+    const [odabraniVodic, setOdabraniVodic] = useState("");
+    const [ponudeniVodici, setPonudeniVodici] = useState(null);
+    const [greskaVodica, setGreskaVodica] = useState("");
+    const [izmijenjeniVodici, setIzmijenjeniVodici] = useState(false);
+    const [dodjele, setDodjele] = useState({});
     const zakljucano = useRef(false);
+    const dostupniVodici = (ponudeniVodici ?? [])
+        .filter(({ id }) => !vodici.includes(id))
+        .sort((a, b) => a.naziv.localeCompare(b.naziv, "hr"));
+    const noviVodic = dostupniVodici.find(({ id }) => String(id) === odabraniVodic);
 
     useEffect(()=>{
         const controller = new AbortController();
@@ -51,6 +84,20 @@ export default function AdminTermini({izletId}){
         return ()=> controller.abort();
     }, [izletId, pokusaj]);
 
+    useEffect(() => {
+        if (!otvorenObrazac) return;
+
+        const controller = new AbortController();
+        setPonudeniVodici(null);
+        setGreskaVodica("");
+        dohvatiVodice(controller.signal).then((opcije) => {
+            if (!controller.signal.aborted) setPonudeniVodici(opcije);
+        }).catch((error) => {
+            if (!controller.signal.aborted) setGreskaVodica(error.message);
+        });
+        return () => controller.abort();
+    }, [otvorenObrazac]);
+
     function promijeniPolje(event) {
         const { name, value } = event.target;
 
@@ -62,6 +109,9 @@ export default function AdminTermini({izletId}){
 
     function dodajNoviTermin() {
         setUredivaniId(null);
+        setVodici([]);
+        setOdabraniVodic("");
+        setIzmijenjeniVodici(false);
         setObrazac({ ...prazanTermin });
         setOtvorenObrazac(true);
         setGreska("");
@@ -70,6 +120,9 @@ export default function AdminTermini({izletId}){
 
     function urediTermin(termin) {
         setUredivaniId(termin.id);
+        setVodici(dodjele[termin.id] ?? []);
+        setOdabraniVodic("");
+        setIzmijenjeniVodici(false);
         setObrazac({
             ...prazanTermin,
             datumVrijeme: termin.datumVrijeme ?? "",
@@ -78,6 +131,7 @@ export default function AdminTermini({izletId}){
             kapacitet: termin.kapacitet ?? "",
             slobodnaMjesta: termin.brojSlobodnihMjesta ?? "",
             trajanjeMinuta: termin.trajanjeMinuta ?? "",
+            potrebanBrojVodica: termin.potrebanBrojVodica ?? "",
         });
         setOtvorenObrazac(true);
         setGreska("");
@@ -113,13 +167,27 @@ export default function AdminTermini({izletId}){
             return;
         }
 
+        const potrebanBrojVodica = Number(obrazac.potrebanBrojVodica);
+        if (obrazac.potrebanBrojVodica === "" || !Number.isSafeInteger(potrebanBrojVodica) || potrebanBrojVodica < 0) {
+            setGreska("Upiši nenegativan cijeli broj potrebnih vodiča.");
+            return;
+        }
+
+        if (vodici.length > potrebanBrojVodica) {
+            setGreska("Broj odabranih vodiča veći je od potrebnog broja.");
+            return;
+        }
+
+        if (izmijenjeniVodici && uredivaniId != null && dodjele[uredivaniId] == null &&
+            !window.confirm("Zamijeniti cijelu postojeću dodjelu vodiča?")) return;
+
         const podaci = {
             datumVrijeme: obrazac.datumVrijeme,
             mjestoPolaska: obrazac.mjestoPolaska.trim(),
             cijena,
             kapacitet,
             trajanjeMinuta: trajanje,
-            potrebanBrojVodica: 0,
+            potrebanBrojVodica,
         };
 
         if (uredivaniId == null) podaci.izletId = izletId;
@@ -130,15 +198,31 @@ export default function AdminTermini({izletId}){
         setPoruka("");
 
         try {
-            const spremljeni = await spremiTermin(uredivaniId, podaci);
+            const odgovor = await spremiTermin(uredivaniId, podaci);
+            const spremljeni = { ...odgovor, potrebanBrojVodica };
 
             setTermini((prethodni) => [
                 spremljeni,
                 ...prethodni.filter(({ id }) => id !== spremljeni.id),
             ]);
             setObrazac((prethodni) => ({ ...prethodni, slobodnaMjesta: spremljeni.brojSlobodnihMjesta }));
-            setPoruka("Termin je spremljen.");
             setUredivaniId(spremljeni.id);
+
+            if (uredivaniId == null) {
+                setDodjele((prethodne) => ({ ...prethodne, [spremljeni.id]: [] }));
+            }
+            if (izmijenjeniVodici) {
+                try {
+                    await spremiVodiceTermina(spremljeni.id, vodici);
+                } catch (error) {
+                    setGreska(`Termin je spremljen. Dodjela vodiča nije spremljena: ${error.message}`);
+                    return;
+                }
+                setDodjele((prethodne) => ({ ...prethodne, [spremljeni.id]: vodici }));
+                setIzmijenjeniVodici(false);
+
+            }
+            setPoruka("Termin je spremljen.");
         } catch (error) {
             setGreska(error.message);
         } finally {
@@ -285,6 +369,55 @@ export default function AdminTermini({izletId}){
                             />
                         </label>
 
+                        <label>
+                            Potreban broj vodiča
+                            <input required type="number" min="0" step="1" name="potrebanBrojVodica"
+                                   value={obrazac.potrebanBrojVodica} onChange={promijeniPolje} />
+                        </label>
+
+                        <div className="admin-siroko-polje">
+                            {greskaVodica && <p className="poruka greska" role="alert">{greskaVodica}</p>}
+                            {!ponudeniVodici && !greskaVodica && <p role="status">Učitavanje vodiča...</p>}
+                            {ponudeniVodici && (
+                                <fieldset className="admin-odabir">
+                                    <legend>Vodiči termina</legend>
+                                    <div className="admin-unos-stavke">
+                                        <select aria-label="Odaberi vodiča" value={odabraniVodic}
+                                                onChange={(event) => setOdabraniVodic(event.target.value)}>
+                                            <option value="">
+                                                {dostupniVodici.length ? "Odaberi vodiča" : "Nema dostupnih vodiča"}
+                                            </option>
+                                            {dostupniVodici.map(({ id, naziv }) => (
+                                                <option key={id} value={id}>{naziv}</option>
+                                            ))}
+                                        </select>
+                                        <button className="admin-gumb" type="button" aria-label="Dodaj vodiča"
+                                                disabled={!noviVodic} onClick={() => {
+                                                    setVodici([...vodici, noviVodic.id]);
+                                                    setOdabraniVodic("");
+                                                    setIzmijenjeniVodici(true);
+                                                }}>+</button>
+                                    </div>
+                                    {vodici.length > 0 && (
+                                        <ul className="admin-povezane-stavke">
+                                            {vodici.map((id) => (
+                                                <li key={id}>
+                                                    {ponudeniVodici.find((vodic) => vodic.id === id)?.naziv ?? `Vodič #${id}`}
+                                                    <button className="gumb-natrag" type="button" onClick={() => {
+                                                        setVodici(vodici.filter((vodicId) => vodicId !== id));
+                                                        setIzmijenjeniVodici(true);
+                                                    }}>Ukloni</button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </fieldset>
+                            )}
+                            {uredivaniId != null && dodjele[uredivaniId] == null && (
+                                <small>API ne prikazuje postojeću dodjelu. Novi odabir zamijenit će cijeli popis.</small>
+                            )}
+                        </div>
+
                         <div className="admin-akcije">
                             <button className="admin-gumb" type="submit">
                                 {spremanje ? "Spremanje..." : "Spremi termin"}
@@ -313,62 +446,68 @@ export default function AdminTermini({izletId}){
                             new Date(a.datumVrijeme) -
                             new Date(b.datumVrijeme)
                         )
-                        .map((termin) => (
-                            <article className="kartica" key={termin.id}>
-                                <h4>
-                                    {datumFormat.format(
-                                        new Date(termin.datumVrijeme)
-                                    )}
-                                </h4>
+                        .map((termin) => {
+                            const vrijeme = termin.datumVrijeme ? Date.parse(termin.datumVrijeme) : NaN;
+                            const datum = Number.isFinite(vrijeme) ? new Date(vrijeme) : null;
+                            const upozorenje = upozorenjaTermina(termin, dodjele[termin.id], datum);
 
-                                <dl className="podaci">
-                                    <div>
-                                        <dt>Polazak</dt>
-                                        <dd>{termin.mjestoPolaska}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Cijena po osobi</dt>
-                                        <dd>
-                                            {termin.cijena == null
-                                                ? "Nije navedena"
-                                                : cijenaFormat.format(termin.cijena)}
-                                        </dd>
-                                    </div>
-                                    <div>
-                                        <dt>Trajanje</dt>
-                                        <dd>{termin.trajanjeMinuta} min</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Slobodna mjesta / kapacitet</dt>
-                                        <dd>
-                                            {termin.brojSlobodnihMjesta}
-                                            {" / "}
-                                            {termin.kapacitet}
-                                        </dd>
-                                    </div>
-                                </dl>
+                            return (
+                                <article className={upozorenje ? "kartica admin-termin-upozorenje" : "kartica"}
+                                         key={termin.id}>
+                                    <h4>
+                                        {datum ? datumFormat.format(datum) : `Termin #${termin.id}`}
+                                    </h4>
 
-                                <div className="admin-akcije">
-                                    <button
-                                        type="button"
-                                        className="gumb-natrag"
-                                        disabled={!spreman || spremanje}
-                                        onClick={() => urediTermin(termin)}
-                                    >
-                                        Uredi termin
-                                    </button>
+                                    {upozorenje && <p className="admin-termin-upozorenje-tekst">{upozorenje}</p>}
+                                    <dl className="podaci">
+                                        <div>
+                                            <dt>Polazak</dt>
+                                            <dd>{termin.mjestoPolaska}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Cijena po osobi</dt>
+                                            <dd>
+                                                {termin.cijena == null
+                                                    ? "Nije navedena"
+                                                    : cijenaFormat.format(termin.cijena)}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt>Trajanje</dt>
+                                            <dd>{termin.trajanjeMinuta} min</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Slobodna mjesta / kapacitet</dt>
+                                            <dd>
+                                                {termin.brojSlobodnihMjesta}
+                                                {" / "}
+                                                {termin.kapacitet}
+                                            </dd>
+                                        </div>
+                                    </dl>
 
-                                    <button
-                                        type="button"
-                                        className="admin-obrisi"
-                                        disabled={spremanje}
-                                        onClick={() => izbrisiTermin(termin)}
-                                    >
-                                        Obriši termin
-                                    </button>
-                                </div>
-                            </article>
-                        ))}
+                                    <div className="admin-akcije">
+                                        <button
+                                            type="button"
+                                            className="gumb-natrag"
+                                            disabled={!spreman || spremanje}
+                                            onClick={() => urediTermin(termin)}
+                                        >
+                                            Uredi termin
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="admin-obrisi"
+                                            disabled={spremanje}
+                                            onClick={() => izbrisiTermin(termin)}
+                                        >
+                                            Obriši termin
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
                 </div>
             ))}
         </section>
