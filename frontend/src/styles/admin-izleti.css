@@ -213,6 +213,7 @@
 
 .admin-termini .admin-polja > label > input.admin-zakljucano-polje {
   border-color: #b42318;
+  box-shadow: 0 0 0 1px #b42318;
   background: #fff5f4;
   cursor: not-allowed;
 }
@@ -227,4 +228,17 @@
   border-radius: 6px;
   background: #fff3cc;
   color: #694900;
+}
+
+.admin-termini .admin-polja input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.admin-termini .admin-greska-polja {
+  color: #b42318;
+}
+
+.admin-termini .admin-polja input.admin-prazan-broj-vodica {
+  border-color: #c58a00;
+  box-shadow: 0 0 0 1px #c58a00;
 }

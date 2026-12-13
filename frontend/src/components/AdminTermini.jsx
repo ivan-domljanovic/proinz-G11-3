@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {
     dohvatiTermineZaUpravljanje, dohvatiVodice, spremiTermin, spremiVodiceTermina, obrisiTermin,
 } from "../services/adminIzletiApi.js";
@@ -53,6 +53,22 @@ export default function AdminTermini({izletId}){
     const [izmijenjeniVodici, setIzmijenjeniVodici] = useState(false);
     const [dodjele, setDodjele] = useState({});
     const zakljucano = useRef(false);
+    const idGreskeKapaciteta = useId();
+    const spremljeniTermin = termini.find(({ id }) => id === uredivaniId);
+    const zauzetaMjesta = spremljeniTermin?.kapacitet != null && spremljeniTermin.brojSlobodnihMjesta != null
+        ? spremljeniTermin.kapacitet - spremljeniTermin.brojSlobodnihMjesta
+        : 0;
+    const minKapacitet = Math.max(1, zauzetaMjesta);
+    const premaliKapacitet = obrazac.kapacitet !== "" && Number(obrazac.kapacitet) < minKapacitet;
+    const porukaKapaciteta = zauzetaMjesta > 0
+        ? `Kapacitet mora biti najmanje ${minKapacitet}. Zauzeta mjesta: ${zauzetaMjesta}.`
+        : "Kapacitet mora biti najmanje 1.";
+
+    const potrebanBrojVodica = Number(obrazac.potrebanBrojVodica);
+    const valjanBrojVodica = obrazac.potrebanBrojVodica !== ""
+        && Number.isSafeInteger(potrebanBrojVodica) && potrebanBrojVodica >= 0;
+    const previseVodica = valjanBrojVodica && vodici.length > potrebanBrojVodica;
+    const mozeDodatiVodica = valjanBrojVodica && vodici.length < potrebanBrojVodica;
     const dostupniVodici = (ponudeniVodici ?? [])
         .filter(({ id }) => !vodici.includes(id))
         .sort((a, b) => a.naziv.localeCompare(b.naziv, "hr"));
@@ -167,13 +183,17 @@ export default function AdminTermini({izletId}){
             return;
         }
 
-        const potrebanBrojVodica = Number(obrazac.potrebanBrojVodica);
-        if (obrazac.potrebanBrojVodica === "" || !Number.isSafeInteger(potrebanBrojVodica) || potrebanBrojVodica < 0) {
+        if (premaliKapacitet) {
+            setGreska(porukaKapaciteta);
+            return;
+        }
+
+        if (!valjanBrojVodica) {
             setGreska("Upiši nenegativan cijeli broj potrebnih vodiča.");
             return;
         }
 
-        if (vodici.length > potrebanBrojVodica) {
+        if (previseVodica) {
             setGreska("Broj odabranih vodiča veći je od potrebnog broja.");
             return;
         }
@@ -343,12 +363,19 @@ export default function AdminTermini({izletId}){
                             <input
                                 required
                                 type="number"
-                                min="1"
+                                min={minKapacitet}
                                 step="1"
                                 name="kapacitet"
+                                aria-invalid={premaliKapacitet}
+                                aria-describedby={premaliKapacitet ? idGreskeKapaciteta : undefined}
                                 value={obrazac.kapacitet}
                                 onChange={promijeniPolje}
                             />
+                            {premaliKapacitet && (
+                                <small id={idGreskeKapaciteta} className="admin-greska-polja" role="status">
+                                    {porukaKapaciteta}
+                                </small>
+                            )}
                         </label>
 
                         <label>
@@ -372,6 +399,7 @@ export default function AdminTermini({izletId}){
                         <label>
                             Potreban broj vodiča
                             <input required type="number" min="0" step="1" name="potrebanBrojVodica"
+                                   className={obrazac.potrebanBrojVodica === "" ? "admin-prazan-broj-vodica" : undefined}
                                    value={obrazac.potrebanBrojVodica} onChange={promijeniPolje} />
                         </label>
 
@@ -381,8 +409,17 @@ export default function AdminTermini({izletId}){
                             {ponudeniVodici && (
                                 <fieldset className="admin-odabir">
                                     <legend>Vodiči termina</legend>
+                                    <p role="status">
+                                        {valjanBrojVodica
+                                            ? `Odabrano ${vodici.length} od ${potrebanBrojVodica} vodiča.`
+                                            : "Upiši potreban broj vodiča."}
+                                        {previseVodica && (
+                                            <span className="admin-greska-polja"> Ukloni višak vodiča prije spremanja.</span>
+                                        )}
+                                    </p>
                                     <div className="admin-unos-stavke">
                                         <select aria-label="Odaberi vodiča" value={odabraniVodic}
+                                                disabled={!mozeDodatiVodica || dostupniVodici.length === 0}
                                                 onChange={(event) => setOdabraniVodic(event.target.value)}>
                                             <option value="">
                                                 {dostupniVodici.length ? "Odaberi vodiča" : "Nema dostupnih vodiča"}
@@ -392,7 +429,7 @@ export default function AdminTermini({izletId}){
                                             ))}
                                         </select>
                                         <button className="admin-gumb" type="button" aria-label="Dodaj vodiča"
-                                                disabled={!noviVodic} onClick={() => {
+                                                disabled={!mozeDodatiVodica || !noviVodic} onClick={() => {
                                                     setVodici([...vodici, noviVodic.id]);
                                                     setOdabraniVodic("");
                                                     setIzmijenjeniVodici(true);
