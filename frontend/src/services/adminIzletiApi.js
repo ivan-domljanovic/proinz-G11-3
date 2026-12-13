@@ -52,10 +52,27 @@ export function spremiIzlet(id,podaci){
     )
 }
 
-export function obrisiIzlet(id){
-    return zahtjev(`/api/izleti/${id}`,{
-        method:"DELETE"
-    })
+export async function obrisiIzlet(id) {
+    const termini = await dohvatiTermineZaUpravljanje(id);
+    let obrisano = 0;
+
+    for (const termin of termini) {
+        try {
+            await obrisiTermin(termin.id);
+            obrisano += 1;
+        } catch (error) {
+            throw new Error(
+                `Izlet nije obrisan jer brisanje termina #${termin.id} nije uspjelo. ` +
+                `Obrisano termina: ${obrisano} od ${termini.length}. ${error.message}`
+            );
+        }
+    }
+
+    try {
+        await zahtjev(`/api/izleti/${id}`, { method: "DELETE" });
+    } catch (error) {
+        throw new Error(`Izlet nije obrisan. Obrisano termina: ${obrisano}. ${error.message}`);
+    }
 }
 
 export function dohvatiTermineZaUpravljanje(izletId, signal) {

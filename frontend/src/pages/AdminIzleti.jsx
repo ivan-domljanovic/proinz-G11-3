@@ -266,7 +266,10 @@ export default function AdminIzleti() {
     async function izbrisi(izlet) {
         if (zakljucano.current) return;
 
-        if (!window.confirm(`Obrisati izlet "${izlet.naziv}"?`)) {
+        if (!window.confirm(
+            `Obrisati izlet „${izlet.naziv}” i sve njegove termine? ` +
+            "Termini se brišu redom. Ako brisanje jednog termina ne uspije, prethodno obrisani termini neće se vratiti."
+        )) {
             return;
         }
 
