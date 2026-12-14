@@ -19,6 +19,10 @@ public class Izlet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organizator_id", nullable = false)
+    private Korisnik organizator;
+
     private String naziv;
     private String opis;
     private String kategorijaAktivnosti;

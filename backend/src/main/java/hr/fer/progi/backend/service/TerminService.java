@@ -13,25 +13,27 @@ public interface TerminService {
 
     Termin getTermin(Long id);
 
-    List<Termin> dohvatiSveTermine();
+    Termin dohvatiTerminZaUpravljanje(Long id, Long korisnikId);
 
-    Termin kreirajTermin(TerminCreateRequest request);
+    List<Termin> dohvatiSveTermine(Long korisnikId);
 
-    Termin azurirajTermin(Long id, TerminUpdateRequest request);
+    Termin kreirajTermin(TerminCreateRequest request, Long korisnikId);
 
-    void obrisiTermin(Long id);
+    Termin azurirajTermin(Long id, TerminUpdateRequest request, Long korisnikId);
 
-    Termin postaviVodice(Long id, TerminSetVodiciRequest request);
+    void obrisiTermin(Long id, Long korisnikId);
+
+    Termin postaviVodice(Long id, TerminSetVodiciRequest request, Long korisnikId);
 
 
-    List<TerminResurs> dohvatiSveResurseTermina(Long id);
+    List<TerminResurs> dohvatiSveResurseTermina(Long id, Long korisnikId);
 
-    void makniResursTerminu(Long terminId, Long resursId);
+    void makniResursTerminu(Long terminId, Long resursId, Long korisnikId);
 
-    TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request);
+    TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request, Long korisnikId);
 
     TerminResurs azurirajKolicinuResursaTerminu(Long terminId, Long resursId,
-                                                TerminResursUpdateRequest request);
+                                                TerminResursUpdateRequest request, Long korisnikId);
 
     TerminStatistikaResponse dohvatiStatistikuTermina(Long id);
 

@@ -20,6 +20,7 @@ public interface IzletMapper {
         return toSearchResponse(izlet, termini);
     }
 
+    @Mapping(target = "organizatorId", source = "izlet.organizator.id")
     @Mapping(target = "termini", source = "odabraniTermini")
     IzletDetailResponse toSearchResponse(
             Izlet izlet,

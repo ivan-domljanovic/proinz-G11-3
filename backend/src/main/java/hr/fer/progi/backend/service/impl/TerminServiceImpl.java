@@ -13,6 +13,7 @@ import hr.fer.progi.backend.repository.KorisnikRepository;
 import hr.fer.progi.backend.repository.TerminRepository;
 import hr.fer.progi.backend.repository.TerminResursRepository;
 import hr.fer.progi.backend.service.IzletService;
+import hr.fer.progi.backend.service.KorisnikService;
 import hr.fer.progi.backend.service.ResursService;
 import hr.fer.progi.backend.service.TerminService;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class TerminServiceImpl implements TerminService {
     private final TerminResursRepository terminResursRepository;
     private final IzletService izletService;
     private final ResursService resursService;
+    private final KorisnikService korisnikService;
     private final KorisnikRepository korisnikRepository;
 
     @Override
@@ -44,14 +46,31 @@ public class TerminServiceImpl implements TerminService {
     }
 
     @Override
-    public List<Termin> dohvatiSveTermine() {
-        return terminRepository.findAllByObrisanFalse();
+    public Termin dohvatiTerminZaUpravljanje(Long id, Long korisnikId) {
+        var termin = getTermin(id);
+        izletService.provjeriOrganizatora(termin.getIzlet(), korisnikId);
+        return termin;
+    }
+
+    private Termin getTerminForUpdate(Long id, Long korisnikId) {
+        var termin = terminRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
+        izletService.provjeriOrganizatora(termin.getIzlet(), korisnikId);
+        return termin;
+    }
+
+    @Override
+    public List<Termin> dohvatiSveTermine(Long korisnikId) {
+        var korisnik = korisnikService.getKorisnik(korisnikId);
+        return korisnik.getUloge().contains(Uloga.ADMINISTRATOR)
+                ? terminRepository.findAllByObrisanFalse()
+                : terminRepository.findAllByIzlet_Organizator_IdAndObrisanFalse(korisnikId);
     }
 
     @Override
     @Transactional
-    public Termin kreirajTermin(TerminCreateRequest request) {
-        var izlet = izletService.getIzletForUpdate(request.izletId());
+    public Termin kreirajTermin(TerminCreateRequest request, Long korisnikId) {
+        var izlet = izletService.getIzletForUpdate(request.izletId(), korisnikId);
 
         var vodici = provjeriDodjeluVodica(request.vodici(), request.potrebanBrojVodica(),
                 null, request.datumVrijeme(), request.trajanjeMinuta());
@@ -66,9 +85,8 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     @Transactional
-    public Termin azurirajTermin(Long id, TerminUpdateRequest request) {
-        var termin = terminRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
+    public Termin azurirajTermin(Long id, TerminUpdateRequest request, Long korisnikId) {
+        var termin = getTerminForUpdate(id, korisnikId);
 
         int zauzetaMjesta = termin.getKapacitet() - dohvatiBrojSlobodnihMjesta(termin);
         if (request.kapacitet() < zauzetaMjesta) {
@@ -99,22 +117,19 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     @Transactional
-    public void obrisiTermin(Long id) {
-        var termin = terminRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Termin s tim id ne postoji"));
+    public void obrisiTermin(Long id, Long korisnikId) {
+        var termin = getTerminForUpdate(id, korisnikId);
 
         termin.obrisi();
     }
 
     @Override
     @Transactional
-    public Termin postaviVodice(Long id, TerminSetVodiciRequest request) {
+    public Termin postaviVodice(Long id, TerminSetVodiciRequest request, Long korisnikId) {
         if (request.vodici() == null)
             throw new IllegalArgumentException("Nema polja za vodice");
 
-        var termin = terminRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
+        var termin = getTerminForUpdate(id, korisnikId);
         var vodici = provjeriDodjeluVodica(request.vodici(), termin.getPotrebanBrojVodica(),
                 id, termin.getDatumVrijeme(), termin.getTrajanjeMinuta());
         termin.setVodici(new HashSet<>(vodici));
@@ -123,16 +138,16 @@ public class TerminServiceImpl implements TerminService {
     }
 
     @Override
-    public List<TerminResurs> dohvatiSveResurseTermina(Long id) {
-        var termin = getTermin(id);
+    public List<TerminResurs> dohvatiSveResurseTermina(Long id, Long korisnikId) {
+        var termin = dohvatiTerminZaUpravljanje(id, korisnikId);
 
         return terminResursRepository.findAllByTermin_Id(termin.getId());
     }
 
     @Override
     @Transactional
-    public void makniResursTerminu(Long terminId, Long resursId) {
-        getTermin(terminId); // throwa exception ako ne postoji
+    public void makniResursTerminu(Long terminId, Long resursId, Long korisnikId) {
+        getTerminForUpdate(terminId, korisnikId);
 
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)
@@ -143,9 +158,9 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     @Transactional
-    public TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request) {
+    public TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request, Long korisnikId) {
         Long resursId = request.resursId();
-        var termin = getTermin(id);
+        var termin = getTerminForUpdate(id, korisnikId);
         var resurs = resursService.getResurs(resursId);
 
         if (terminResursRepository
@@ -166,8 +181,8 @@ public class TerminServiceImpl implements TerminService {
     public TerminResurs azurirajKolicinuResursaTerminu(
             Long terminId,
             Long resursId,
-            TerminResursUpdateRequest request) {
-        getTermin(terminId); // throwa exception ako ne postoji
+            TerminResursUpdateRequest request, Long korisnikId) {
+        getTerminForUpdate(terminId, korisnikId);
 
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)

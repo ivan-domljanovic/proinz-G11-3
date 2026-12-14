@@ -12,17 +12,19 @@ import java.util.Map;
 
 public interface IzletService {
 
-    Izlet getIzletForUpdate(Long id);
+    Izlet getIzletForUpdate(Long id, Long korisnikId);
 
     Izlet getIzlet(Long id);
 
-    List<Izlet> dohvatiSveIzlete();
+    void provjeriOrganizatora(Izlet izlet, Long korisnikId);
 
-    Izlet kreirajIzlet(IzletCreateRequest request);
+    List<Izlet> dohvatiMojeIzlete(Long korisnikId);
 
-    void obrisiIzlet(Long id);
+    Izlet kreirajIzlet(IzletCreateRequest request, Long korisnikId);
 
-    Izlet azurirajIzlet(Long id, IzletUpdateRequest request);
+    void obrisiIzlet(Long id, Long korisnikId);
+
+    Izlet azurirajIzlet(Long id, IzletUpdateRequest request, Long korisnikId);
 
     List<Termin> dohvatiTermineIzleta(Long id);
 

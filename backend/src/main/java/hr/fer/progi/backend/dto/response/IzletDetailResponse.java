@@ -4,6 +4,7 @@ import java.util.List;
 
 public record IzletDetailResponse(
         Long id,
+        Long organizatorId,
         String naziv,
         String opis,
         String kategorijaAktivnosti,

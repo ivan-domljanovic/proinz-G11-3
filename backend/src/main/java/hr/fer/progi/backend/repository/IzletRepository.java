@@ -94,6 +94,8 @@ public interface IzletRepository extends JpaRepository<Izlet, Long> {
 
     List<Izlet> findAllByObrisanFalse();
 
+    List<Izlet> findAllByOrganizator_IdAndObrisanFalse(Long organizatorId);
+
     Optional<Izlet> findByIdAndObrisanFalse(Long id);
 
     boolean existsByIdAndObrisanFalse(Long id);

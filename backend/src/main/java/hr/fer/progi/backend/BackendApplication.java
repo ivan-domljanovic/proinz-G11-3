@@ -139,6 +139,7 @@ public class BackendApplication {
                     List.of(sljeme, medvedgrad),
                     List.of(rucak)
             );
+            medvednicaIzlet.setOrganizator(administrator);
             medvednicaIzlet = izletRepository.save(medvednicaIzlet);
 
             Izlet plitviceIzlet = new Izlet(
@@ -149,6 +150,7 @@ public class BackendApplication {
                     List.of(plitvice),
                     List.of(rucak, prijevoz)
             );
+            plitviceIzlet.setOrganizator(administrator);
             plitviceIzlet = izletRepository.save(plitviceIzlet);
 
             LocalDateTime sada = LocalDateTime.now();

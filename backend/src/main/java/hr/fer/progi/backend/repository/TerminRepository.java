@@ -139,6 +139,8 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
 
     List<Termin> findAllByObrisanFalse();
 
+    List<Termin> findAllByIzlet_Organizator_IdAndObrisanFalse(Long organizatorId);
+
     Optional<Termin> findByIdAndObrisanFalse(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
