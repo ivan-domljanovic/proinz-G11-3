@@ -11,7 +11,11 @@ public record TerminResponse(
         Integer trajanjeMinuta,
         Integer brojSlobodnihMjesta,
         Integer kapacitet,
+        Integer potrebanBrojVodica,
         Set<VodicResponse> vodici
 ) {
+    public TerminResponse {
+        vodici = vodici == null ? Set.of() : vodici;
+    }
 }
 

@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,17 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
     Integer getNumberOfAvailableSpots(Termin termin);
 
     List<Termin> findAllByIzlet_Id(Long izletId);
+
+    @Query("""
+            SELECT DISTINCT t FROM Termin t
+            JOIN t.vodici v
+            WHERE v.id IN :vodicIds
+              AND (:terminId IS NULL OR t.id <> :terminId)
+              AND t.datumVrijeme < :kraj
+              AND t.trajanjeMinuta > 0
+            """)
+    List<Termin> pronadiTermineVodicaPrijeKraja(
+            Collection<Long> vodicIds, Long terminId, LocalDateTime kraj);
 
     @Query("""
             SELECT t FROM Termin t
