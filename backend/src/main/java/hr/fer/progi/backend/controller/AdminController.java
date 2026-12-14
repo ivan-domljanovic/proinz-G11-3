@@ -4,6 +4,7 @@ import hr.fer.progi.backend.dto.request.UlogaUpdateRequest;
 import hr.fer.progi.backend.dto.response.KorisnikResponse;
 import hr.fer.progi.backend.mapper.KorisnikMapper;
 import hr.fer.progi.backend.service.KorisnikService;
+import hr.fer.progi.backend.service.RezervacijaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ public class AdminController {
 
     private final KorisnikMapper korisnikMapper;
     private final KorisnikService korisnikService;
+    private final RezervacijaService rezervacijaService;
 
     @GetMapping("/korisnici")
     public ResponseEntity<List<KorisnikResponse>> dohvatiSve() {
@@ -37,6 +39,12 @@ public class AdminController {
                                                              UlogaUpdateRequest request) {
         var data = korisnikService.azurirajUlogeKorisniku(id, request);
         return ResponseEntity.ok(korisnikMapper.toResponse(data));
+    }
+
+    @PostMapping("/rezervacije/{id}/realiziraj")
+    public ResponseEntity<Void> realizirajRezervaciju(@PathVariable Long id) {
+        rezervacijaService.realiziraj(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

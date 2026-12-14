@@ -172,4 +172,22 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         var korisnik = korisnikService.getKorisnik(korisnikId);
         return rezervacijaRepository.findByKorisnik(korisnik);
     }
+
+    @Transactional
+    @Override
+    public void realiziraj(Long id) {
+        var rezervacija = getRezervacija(id);
+        var termin = rezervacija.getTermin();
+
+        if (rezervacija.getStatus() != Status.POTVRDENO) {
+            throw new IllegalStateException("Rezervacija nije potvrdena.");
+        }
+
+        if (termin.getDatumVrijeme().plusMinutes(termin.getTrajanjeMinuta()).isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Termin jos nije zavrsio.");
+        }
+
+        rezervacija.setStatus(Status.REALIZIRANO);
+        rezervacijaRepository.save(rezervacija);
+    }
 }

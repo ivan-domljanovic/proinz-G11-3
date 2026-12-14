@@ -19,4 +19,6 @@ public interface RezervacijaService {
     Rezervacija dohvatiRezervaciju(Long id, Long korisnikId);
 
     List<Rezervacija> dohvatiSveKorisnikoveRezervacije(Long korisnikId);
+
+    void realiziraj(Long id);
 }
