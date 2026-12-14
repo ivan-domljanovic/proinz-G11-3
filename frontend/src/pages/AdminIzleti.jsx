@@ -498,9 +498,14 @@ export default function AdminIzleti() {
         <section className="admin-izleti">
             <header className="naslov-ponude admin-zaglavlje">
                 <h1>Upravljanje izletima</h1>
-                <button className="admin-gumb" type="button" disabled={radnjaUTijeku} onClick={noviIzlet}>
-                    + Dodaj izlet
-                </button>
+                <div className="admin-izleti-zaglavlje-gumbi">
+                    <Link to="/administracija/statistika" className="gumb-natrag administracija-poveznica">
+                        Statistika
+                    </Link>
+                    <button className="admin-gumb" type="button" disabled={radnjaUTijeku} onClick={noviIzlet}>
+                        + Dodaj izlet
+                    </button>
+                </div>
             </header>
 
             {greska && <p className="poruka greska" role="alert">{greska}</p>}

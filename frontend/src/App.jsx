@@ -9,6 +9,7 @@ import MojeRezervacije from "./pages/MojeRezervacije.jsx";
 import AdminIzleti from "./pages/AdminIzleti"
 import AdminKorisnici from "./pages/AdminKorisnici.jsx";
 import AdminResursi from "./pages/AdminResursi.jsx";
+import AdminStatistika from "./pages/AdminStatistika.jsx";
 import MojRacun from "./pages/MojRacun.jsx";
 
 
@@ -59,6 +60,7 @@ export default function App() {
                     path="/administracija/resursi"
                     element={<AdminResursi />}
                 />
+                <Route path="/administracija/statistika" element={<AdminStatistika />} />
             </Routes>
         </main>
 
