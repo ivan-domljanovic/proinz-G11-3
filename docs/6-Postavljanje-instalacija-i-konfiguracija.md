@@ -42,6 +42,10 @@ Predloženi klijentski dio gradi se kao statičko web-mjesto. Poslužiteljska we
 
 ## 6.2 Lokalna instalacija i konfiguracija
 
+### Probni podaci za vodiče
+
+Profil `dev` koristi `BackendApplication.privremenoPopuniBazu` za početne podatke. Pri popunjavanju prazne baze jedan termin svakog probnog izleta zahtijeva tri vodiča, a ostali po dva. Uz ranije probne vodiče dostupni su Luka Kovač, Mia Horvat, Ivan Babić, Sara Novak i Filip Marić. Oni imaju uloge `KORISNIK` i `VODIC`. Inicijalizacija u već popunjenoj bazi dodaje nedostajuće dodatne probne vodiče, a potreban broj vodiča na postojećim terminima uređuje se kroz administraciju.
+
 **Cilj:** Omogućiti novom članu tima ili ocjenjivaču da iz čiste radne kopije repozitorija instalira i lokalno pokrene cijeli programski sustav, uključujući bazu podataka i početne podatke.
 
 1. **Preduvjeti i preuzimanje izvornog koda:**
