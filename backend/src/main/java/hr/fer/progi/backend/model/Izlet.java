@@ -25,6 +25,9 @@ public class Izlet {
 
     private String lokacija;
 
+    @Column(nullable = false)
+    private boolean obrisan = false;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private List<Atrakcija> atrakcije;
 

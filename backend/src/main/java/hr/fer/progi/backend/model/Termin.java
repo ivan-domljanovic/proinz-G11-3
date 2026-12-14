@@ -1,5 +1,6 @@
 package hr.fer.progi.backend.model;
 
+import hr.fer.progi.backend.enums.Status;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -35,6 +36,9 @@ public class Termin {
 
     private Integer trajanjeMinuta;
 
+    @Column(nullable = false)
+    private boolean obrisan = false;
+
     @ManyToOne
     @JoinColumn(name = "izlet_id", nullable = false)
     private Izlet izlet;
@@ -64,5 +68,18 @@ public class Termin {
         this.potrebanBrojVodica = potrebanBrojVodica;
         this.trajanjeMinuta = trajanjeMinuta;
         this.izlet = izlet;
+    }
+
+    public void obrisi() {
+        this.obrisan = true;
+
+        if (datumVrijeme.isAfter(LocalDateTime.now())) {
+            for (var rezervacija : rezervacije) {
+                if (rezervacija.getStatus() == Status.POTVRDENO
+                        || rezervacija.getStatus() == Status.ZAHTJEV) {
+                    rezervacija.setStatus(Status.OTKAZANO);
+                }
+            }
+        }
     }
 }

@@ -39,19 +39,19 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     public Termin getTermin(Long id) {
-        return terminRepository.findById(id).orElseThrow(
+        return terminRepository.findByIdAndObrisanFalse(id).orElseThrow(
                 () -> new ResourceNotFoundException("Termin s tim id ne postoji"));
     }
 
     @Override
     public List<Termin> dohvatiSveTermine() {
-        return terminRepository.findAll();
+        return terminRepository.findAllByObrisanFalse();
     }
 
     @Override
     @Transactional
     public Termin kreirajTermin(TerminCreateRequest request) {
-        var izlet = izletService.getIzlet(request.izletId());
+        var izlet = izletService.getIzletForUpdate(request.izletId());
 
         var vodici = provjeriDodjeluVodica(request.vodici(), request.potrebanBrojVodica(),
                 null, request.datumVrijeme(), request.trajanjeMinuta());
@@ -100,10 +100,11 @@ public class TerminServiceImpl implements TerminService {
     @Override
     @Transactional
     public void obrisiTermin(Long id) {
-        if (!terminRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Termin s tim id ne postoji");
-        }
-        terminRepository.deleteById(id);
+        var termin = terminRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Termin s tim id ne postoji"));
+
+        termin.obrisi();
     }
 
     @Override
@@ -131,6 +132,8 @@ public class TerminServiceImpl implements TerminService {
     @Override
     @Transactional
     public void makniResursTerminu(Long terminId, Long resursId) {
+        getTermin(terminId); // throwa exception ako ne postoji
+
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)
                 .orElseThrow(
@@ -142,11 +145,8 @@ public class TerminServiceImpl implements TerminService {
     @Transactional
     public TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request) {
         Long resursId = request.resursId();
-        if (!terminRepository.existsById(id))
-            throw new ResourceNotFoundException("Termin s tim id ne postoji");
-
+        var termin = getTermin(id);
         var resurs = resursService.getResurs(resursId);
-        var termin = terminRepository.getReferenceById(id);
 
         if (terminResursRepository
                 .findByTermin_IdAndResurs_Id(id, resursId)
@@ -167,6 +167,7 @@ public class TerminServiceImpl implements TerminService {
             Long terminId,
             Long resursId,
             TerminResursUpdateRequest request) {
+        getTermin(terminId); // throwa exception ako ne postoji
 
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)
@@ -188,7 +189,8 @@ public class TerminServiceImpl implements TerminService {
     }
 
     private Set<Korisnik> provjeriDodjeluVodica(
-            List<Long> vodicIds, int potrebanBroj, Long terminId, LocalDateTime pocetak, int trajanjeMinuta) {
+            List<Long> vodicIds, int potrebanBroj, Long terminId, LocalDateTime pocetak,
+            int trajanjeMinuta) {
         var ids = new HashSet<>(vodicIds);
         if (ids.size() > potrebanBroj) {
             throw new IllegalArgumentException(
@@ -211,7 +213,8 @@ public class TerminServiceImpl implements TerminService {
             var kraj = pocetak.plusMinutes(trajanjeMinuta);
             var drugiTermini = terminRepository.pronadiTermineVodicaPrijeKraja(ids, terminId, kraj);
             if (drugiTermini.stream().anyMatch(drugi ->
-                    drugi.getDatumVrijeme().plusMinutes(drugi.getTrajanjeMinuta()).isAfter(pocetak))) {
+                    drugi.getDatumVrijeme().plusMinutes(drugi.getTrajanjeMinuta()).isAfter(
+                            pocetak))) {
                 throw new IllegalArgumentException(
                         "Najmanje jedan odabrani vodič već je dodijeljen terminu koji se vremenski preklapa");
             }
@@ -234,6 +237,7 @@ public class TerminServiceImpl implements TerminService {
 
         for (var dodjela : dodjele) {
             var drugi = dodjela.getTermin();
+            if (drugi.isObrisan()) continue;
             var drugiPocetak = drugi.getDatumVrijeme();
             var drugiKraj = drugiPocetak.plusMinutes(drugi.getTrajanjeMinuta());
 
@@ -259,7 +263,9 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     public TerminStatistikaResponse dohvatiStatistikuTermina(Long id) {
-        Termin termin = getTermin(id);
+        var termin = terminRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Termin s tim id ne postoji"));
         return terminRepository.dohvatiStatistikuTermina(termin);
     }
 

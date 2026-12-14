@@ -12,6 +12,8 @@ import java.util.Map;
 
 public interface IzletService {
 
+    Izlet getIzletForUpdate(Long id);
+
     Izlet getIzlet(Long id);
 
     List<Izlet> dohvatiSveIzlete();

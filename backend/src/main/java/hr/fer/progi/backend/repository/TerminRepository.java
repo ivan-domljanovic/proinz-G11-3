@@ -20,7 +20,7 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
     @Query("SELECT t.kapacitet - (SELECT COALESCE(SUM(r.brojMjesta), 0) FROM Rezervacija r WHERE r.termin = :termin AND r.status != 'OTKAZANO' AND r.status != 'ZAHTJEV') FROM Termin t WHERE t = :termin")
     Integer getNumberOfAvailableSpots(Termin termin);
 
-    List<Termin> findAllByIzlet_Id(Long izletId);
+    List<Termin> findAllByIzlet_IdAndObrisanFalse(Long izletId);
 
     @Query("""
             SELECT DISTINCT t FROM Termin t
@@ -29,6 +29,7 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
               AND (:terminId IS NULL OR t.id <> :terminId)
               AND t.datumVrijeme < :kraj
               AND t.trajanjeMinuta > 0
+              AND t.obrisan = false
             """)
     List<Termin> pronadiTermineVodicaPrijeKraja(
             Collection<Long> vodicIds, Long terminId, LocalDateTime kraj);
@@ -36,7 +37,9 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
     @Query("""
             SELECT t FROM Termin t
             JOIN FETCH t.izlet i
-            WHERE (CAST(:lokacija AS String) IS NULL
+            WHERE t.obrisan = false
+                AND i.obrisan = false
+                AND (CAST(:lokacija AS String) IS NULL
                 OR LOWER(i.lokacija) LIKE
                    LOWER(CONCAT('%', CAST(:lokacija AS String), '%')))
               AND (:kategorija IS NULL OR i.kategorijaAktivnosti = :kategorija)
@@ -68,7 +71,7 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
             @Param("otkazano") Status otkazano);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT t FROM Termin t WHERE t.id = :id")
+    @Query("SELECT t FROM Termin t WHERE t.id = :id AND t.obrisan = false")
     Optional<Termin> findByIdForUpdate(@Param("id") Long id);
 
     @Query("""
@@ -133,5 +136,18 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
                          END) DESC
             """)
     List<TerminStatistikaResponse> dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno();
+
+    List<Termin> findAllByObrisanFalse();
+
+    Optional<Termin> findByIdAndObrisanFalse(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT t FROM Termin t
+        WHERE t.izlet.id = :izletId
+        AND t.obrisan = false
+        ORDER BY t.id
+        """)
+    List<Termin> findAllByIzletIdForUpdate(@Param("izletId") Long izletId);
 }
 

@@ -2,11 +2,15 @@ package hr.fer.progi.backend.repository;
 
 import hr.fer.progi.backend.dto.response.IzletStatistikaResponse;
 import hr.fer.progi.backend.model.Izlet;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface IzletRepository extends JpaRepository<Izlet, Long> {
@@ -46,6 +50,10 @@ public interface IzletRepository extends JpaRepository<Izlet, Long> {
             """)
     IzletStatistikaResponse dohvatiStatistikuIzleta(Izlet izlet);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Izlet i WHERE i.id = :id AND i.obrisan = false")
+    Optional<Izlet> findByIdForUpdate(@Param("id") Long id);
+
     @Query("""
             SELECT new hr.fer.progi.backend.dto.response.IzletStatistikaResponse(
                 i.naziv,
@@ -83,4 +91,10 @@ public interface IzletRepository extends JpaRepository<Izlet, Long> {
                          END) DESC
             """)
     List<IzletStatistikaResponse> dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno();
+
+    List<Izlet> findAllByObrisanFalse();
+
+    Optional<Izlet> findByIdAndObrisanFalse(Long id);
+
+    boolean existsByIdAndObrisanFalse(Long id);
 }

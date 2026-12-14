@@ -34,14 +34,21 @@ public class IzletServiceImpl implements IzletService {
     private final TerminRepository terminRepository;
 
     @Override
+    public Izlet getIzletForUpdate(Long id) {
+        return izletRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Izlet s tim id ne postoji"));
+    }
+
+    @Override
     public Izlet getIzlet(Long id) {
-        return izletRepository.findById(id).orElseThrow(
+        return izletRepository.findByIdAndObrisanFalse(id).orElseThrow(
                 () -> new ResourceNotFoundException("Izlet s tim id ne postoji"));
     }
 
     @Override
     public List<Izlet> dohvatiSveIzlete() {
-        return izletRepository.findAll();
+        return izletRepository.findAllByObrisanFalse();
     }
 
     @Override
@@ -68,12 +75,12 @@ public class IzletServiceImpl implements IzletService {
     @Override
     @Transactional
     public void obrisiIzlet(Long id) {
-        if (!izletRepository.existsById(id))
-            throw new ResourceNotFoundException("Izlet s tim id ne postoji");
 
+        var izlet = getIzletForUpdate(id);
+        izlet.setObrisan(true);
+        terminRepository.findAllByIzletIdForUpdate(id)
+                .forEach(Termin::obrisi);
         //todo: poslati email korisnicima koji su rezervirali termin izleta koji se briše
-
-        izletRepository.deleteById(id);
     }
 
     @Override
@@ -81,7 +88,7 @@ public class IzletServiceImpl implements IzletService {
     public Izlet azurirajIzlet(
             Long id, IzletUpdateRequest request) {
 
-        var izlet = getIzlet(id);
+        var izlet = getIzletForUpdate(id);
 
         izlet.setNaziv(request.naziv());
         izlet.setOpis(request.opis());
@@ -106,10 +113,10 @@ public class IzletServiceImpl implements IzletService {
 
     @Override
     public List<Termin> dohvatiTermineIzleta(Long id) {
-        if (!izletRepository.existsById(id))
+        if (!izletRepository.existsByIdAndObrisanFalse(id))
             throw new ResourceNotFoundException("Izlet s tim id ne postoji");
 
-        return terminRepository.findAllByIzlet_Id(id);
+        return terminRepository.findAllByIzlet_IdAndObrisanFalse(id);
     }
 
     @Override
@@ -161,7 +168,9 @@ public class IzletServiceImpl implements IzletService {
 
     @Override
     public IzletStatistikaResponse dohvatiStatistikuIzleta(Long id) {
-        var izlet = getIzlet(id);
+        var izlet = izletRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Izlet s tim id ne postoji"));
         return izletRepository.dohvatiStatistikuIzleta(izlet);
     }
 
