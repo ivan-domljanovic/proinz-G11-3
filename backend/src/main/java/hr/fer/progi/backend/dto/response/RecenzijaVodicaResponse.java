@@ -4,6 +4,6 @@ import java.time.LocalDateTime;
 
 public record RecenzijaVodicaResponse(
         Long id, String komentar, Integer ocjena,
-        LocalDateTime datumZadnjeIzmjene, KorisnikResponse vodic, AutorRecenzijeResponse autor
+        LocalDateTime datumZadnjeIzmjene, VodicResponse vodic, AutorRecenzijeResponse autor
 ) {
 }

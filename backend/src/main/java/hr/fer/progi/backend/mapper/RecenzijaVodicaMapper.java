@@ -5,7 +5,7 @@ import hr.fer.progi.backend.model.RecenzijaVodica;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = {KorisnikMapper.class})
+@Mapper(componentModel = "spring", uses = {KorisnikMapper.class, VodicMapper.class})
 public interface RecenzijaVodicaMapper {
 
     @Mapping(target = "autor", source = "rezervacija.korisnik")

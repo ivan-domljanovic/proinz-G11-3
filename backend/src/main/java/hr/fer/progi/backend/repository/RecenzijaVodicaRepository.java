@@ -9,4 +9,6 @@ public interface RecenzijaVodicaRepository extends JpaRepository<RecenzijaVodica
     List<RecenzijaVodica> findAllByVodic_Id(Long vodicId);
 
     boolean existsByRezervacija_IdAndVodic_Id(Long rezervacijaId, Long vodicId);
+
+    List<RecenzijaVodica> findAllByRezervacija_Korisnik_Id(Long rezervacijaKorisnikId);
 }

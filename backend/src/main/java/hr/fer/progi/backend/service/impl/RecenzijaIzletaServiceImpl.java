@@ -25,6 +25,11 @@ public class RecenzijaIzletaServiceImpl implements RecenzijaIzletaService {
     private final RezervacijaService rezervacijaService;
 
     @Override
+    public List<RecenzijaIzleta> dohvatiMojeRecenzije(Long korisnikId) {
+        return recenzijaIzletaRepository.findAllByRezervacija_Korisnik_Id(korisnikId);
+    }
+
+    @Override
     public RecenzijaIzleta getRecenzija(Long id) {
         return recenzijaIzletaRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Recenzija s tim id ne postoji"));
