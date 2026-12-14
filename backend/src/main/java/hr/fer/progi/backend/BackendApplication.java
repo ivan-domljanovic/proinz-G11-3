@@ -158,7 +158,7 @@ public class BackendApplication {
                     sada.toLocalDate().plusDays(7).atTime(9, 0)
             );
             medvednicaTermin.setKapacitet(20);
-            medvednicaTermin.setPotrebanBrojVodica(1);
+            medvednicaTermin.setPotrebanBrojVodica(2);
             medvednicaTermin.setTrajanjeMinuta(300);
             medvednicaTermin.setMjestoPolaska("Autobusni kolodvor Zagreb");
             medvednicaTermin.setCijena(50.0);
@@ -171,7 +171,7 @@ public class BackendApplication {
                     sada.toLocalDate().plusDays(14).atTime(7, 0)
             );
             plitviceTermin.setKapacitet(30);
-            plitviceTermin.setPotrebanBrojVodica(1);
+            plitviceTermin.setPotrebanBrojVodica(3);
             plitviceTermin.setTrajanjeMinuta(600);
             plitviceTermin.setMjestoPolaska("Autobusni kolodvor Zagreb");
             plitviceTermin.setCijena(80.0);
@@ -189,7 +189,7 @@ public class BackendApplication {
             medvednicaUskoro.setKapacitet(20);
             medvednicaUskoro.setMjestoPolaska("Autobusni kolodvor Zagreb");
             medvednicaUskoro.setCijena(50.0);
-            medvednicaUskoro.setPotrebanBrojVodica(1);
+            medvednicaUskoro.setPotrebanBrojVodica(3);
             medvednicaUskoro.setTrajanjeMinuta(300);
             medvednicaUskoro.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaUskoro);
@@ -204,7 +204,7 @@ public class BackendApplication {
             medvednicaKasnije.setKapacitet(15);
             medvednicaKasnije.setMjestoPolaska("Tunel Sljeme");
             medvednicaKasnije.setCijena(45.0);
-            medvednicaKasnije.setPotrebanBrojVodica(1);
+            medvednicaKasnije.setPotrebanBrojVodica(2);
             medvednicaKasnije.setTrajanjeMinuta(300);
             medvednicaKasnije.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaKasnije);
@@ -219,7 +219,7 @@ public class BackendApplication {
             medvednicaProsli.setKapacitet(20);
             medvednicaProsli.setMjestoPolaska("Lisinski");
             medvednicaProsli.setCijena(48.0);
-            medvednicaProsli.setPotrebanBrojVodica(1);
+            medvednicaProsli.setPotrebanBrojVodica(2);
             medvednicaProsli.setTrajanjeMinuta(300);
             medvednicaProsli.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaProsli);

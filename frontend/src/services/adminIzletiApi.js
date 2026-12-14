@@ -98,14 +98,6 @@ export async function dohvatiVodice(signal) {
         .map(({ id, ime, prezime }) => ({ id, naziv: `${ime} ${prezime}` }));
 }
 
-export function spremiVodiceTermina(id, vodici) {
-    return zahtjev(`/api/termini/${id}/vodici`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vodici }),
-    });
-}
-
 export function obrisiTermin(id) {
     return zahtjev(`/api/termini/${id}`, {
         method: "DELETE",

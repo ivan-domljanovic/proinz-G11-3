@@ -6,6 +6,7 @@ import {
     dohvatiAdminKorisnika,
     dohvatiPonuduZaUpravljanje,
     dohvatiIzletZaUpravljanje,
+    dohvatiTermineZaUpravljanje,
     dohvatiAtrakcije,
     dohvatiDodatneUsluge,
     kreirajDodatnuUslugu,
@@ -46,7 +47,8 @@ export default function AdminIzleti() {
     const [izletZaTermine, setIzletZaTermine] = useState(null);
     const [greskaTermina, setGreskaTermina] = useState("");
     const [korisnik, setKorisnik] = useState(null);
-    const [izleti, setIzleti] = useState([])
+    const [izleti, setIzleti] = useState([]);
+    const [izletiBezDovoljnoVodica, setIzletiBezDovoljnoVodica] = useState(new Set());
     const [ucitavanje, setUcitavanje] = useState(true);
     const [greska, setGreska] = useState("");
     const [poruka, setPoruka] = useState("");
@@ -96,6 +98,27 @@ export default function AdminIzleti() {
         ucitaj();
         return () => controller.abort();
     }, []);
+
+    useEffect(() => {
+        if (otvorenObrazac || terminiId != null || izleti.length === 0) return;
+
+        const controller = new AbortController();
+        const provjere = izleti.map(async ({ id }) => {
+            const termini = await dohvatiTermineZaUpravljanje(id, controller.signal);
+            return termini.some(({ vodici, potrebanBrojVodica }) =>
+                Array.isArray(vodici) && potrebanBrojVodica != null && vodici.length < potrebanBrojVodica
+            ) ? id : null;
+        });
+
+        Promise.allSettled(provjere).then((rezultati) => {
+            if (controller.signal.aborted) return;
+            setIzletiBezDovoljnoVodica(new Set(rezultati
+                .filter((rezultat) => rezultat.status === "fulfilled" && rezultat.value != null)
+                .map((rezultat) => rezultat.value)));
+        });
+
+        return () => controller.abort();
+    }, [izleti, otvorenObrazac, terminiId]);
 
     useEffect(() => {
         if (!otvorenObrazac) return;
@@ -504,23 +527,31 @@ export default function AdminIzleti() {
 
             {prikazaniIzleti.length === 0 && !greska && <p>Nema izleta za prikaz.</p>}
             <div className="admin-popis">
-                {prikazaniIzleti.map((izlet) => (
-                    <article className="kartica" key={izlet.id}>
-                        <span className="nadnaslov">ID {izlet.id}</span>
-                        <h2>{izlet.naziv}</h2>
-                        <p>{izlet.lokacija}</p>
-                        <div className="admin-akcije">
-                            <button className="gumb-natrag" type="button" disabled={radnjaUTijeku}
-                                    onClick={() => urediIzlet(izlet)}>
-                                Uredi
-                            </button>
-                            <button className="admin-obrisi" type="button" disabled={radnjaUTijeku}
-                                    onClick={() => izbrisi(izlet)}>
-                                Obriši
-                            </button>
-                        </div>
-                    </article>
-                ))}
+                {prikazaniIzleti.map((izlet) => {
+                    const nedostajuVodici = izletiBezDovoljnoVodica.has(izlet.id);
+
+                    return (
+                        <article className={nedostajuVodici ? "kartica admin-termin-upozorenje" : "kartica"}
+                                 key={izlet.id}>
+                            <span className="nadnaslov">ID {izlet.id}</span>
+                            <h2>{izlet.naziv}</h2>
+                            <p>{izlet.lokacija}</p>
+                            {nedostajuVodici && (
+                                <p className="admin-termin-upozorenje-tekst">Nedostaju vodiči za jedan ili više termina.</p>
+                            )}
+                            <div className="admin-akcije">
+                                <button className="gumb-natrag" type="button" disabled={radnjaUTijeku}
+                                        onClick={() => urediIzlet(izlet)}>
+                                    Uredi
+                                </button>
+                                <button className="admin-obrisi" type="button" disabled={radnjaUTijeku}
+                                        onClick={() => izbrisi(izlet)}>
+                                    Obriši
+                                </button>
+                            </div>
+                        </article>
+                    );
+                })}
             </div>
         </section>
     );

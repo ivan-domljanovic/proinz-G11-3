@@ -218,7 +218,7 @@
   cursor: not-allowed;
 }
 
-.admin-termini .kartica.admin-termin-upozorenje {
+:is(.admin-termini, .admin-izleti) .kartica.admin-termin-upozorenje {
   border-color: #c58a00;
   box-shadow: 0 0 0 1px #c58a00;
 }
