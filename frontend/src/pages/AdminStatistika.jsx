@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { dohvatiAdminKorisnika, zahtjev } from "../services/adminIzletiApi";
+import { dohvatiAdminKorisnika, dohvatiPonuduZaUpravljanje, dohvatiTermineZaUpravljanje, zahtjev } from "../services/adminIzletiApi";
 import { cijenaFormat } from "../utils/formatiranje";
 
 const brojFormat = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 });
@@ -60,7 +60,7 @@ function csvPolje(vrijednost) {
     return '"' + tekst.replaceAll('"', '""') + '"';
 }
 
-export default function AdminStatistika() {
+export default function AdminStatistika({ organizator = false }) {
     const [vrsta, setVrsta] = useState("izleti");
     const [rezultat, setRezultat] = useState(null);
     const izvjestaj = izvjestaji[vrsta];
@@ -73,10 +73,23 @@ export default function AdminStatistika() {
         async function ucitaj() {
             try {
                 const korisnik = await dohvatiAdminKorisnika(signal);
-                if (!korisnik.uloge?.includes("ADMINISTRATOR")) {
-                    throw new Error("Za ovaj pregled potrebna je uloga administratora.");
+                const uloga = organizator ? "ORGANIZATOR" : "ADMINISTRATOR";
+                if (!korisnik.uloge?.includes(uloga)) {
+                    throw new Error("Nemate ovlasti za ovaj pregled.");
                 }
-                const redci = await zahtjev(`/api/statistika/${vrsta}`, { signal });
+                let redci;
+                if (organizator) {
+                    const ponuda = await dohvatiPonuduZaUpravljanje(signal, true);
+                    const vlastiti = ponuda.filter((izlet) => izlet.organizatorId === korisnik.id);
+                    const stavke = vrsta === "termini"
+                        ? (await Promise.all(vlastiti.map(({ id }) =>
+                            dohvatiTermineZaUpravljanje(id, signal)))).flat()
+                        : vlastiti;
+                    redci = await Promise.all(stavke.map(({ id }) =>
+                        zahtjev(`/api/statistika/${vrsta}/${id}`, { signal })));
+                } else {
+                    redci = await zahtjev(`/api/statistika/${vrsta}`, { signal });
+                }
                 if (!signal.aborted) setRezultat({ vrsta, redci });
             } catch (error) {
                 if (!signal.aborted) setRezultat({ vrsta, greska: error.message });
@@ -85,7 +98,7 @@ export default function AdminStatistika() {
 
         ucitaj();
         return () => kontroler.abort();
-    }, [vrsta]);
+    }, [vrsta, organizator]);
 
     function izveziCsv() {
         const vrijednosti = [
@@ -117,7 +130,7 @@ export default function AdminStatistika() {
                             setRezultat(null);
                             setVrsta(event.target.value);
                         }}>
-                            {Object.entries(izvjestaji).map(([id, { naziv }]) => (
+                            {Object.entries(izvjestaji).filter(([id]) => !organizator || id === "izleti" || id === "termini").map(([id, { naziv }]) => (
                                 <option key={id} value={id}>{naziv}</option>
                             ))}
                         </select>
@@ -125,7 +138,7 @@ export default function AdminStatistika() {
                     <button className="admin-gumb" type="button" onClick={izveziCsv}
                             disabled={!prikaz?.redci?.length}>Izvezi CSV</button>
                 </div>
-                <Link to="/administracija/izleti" className="gumb-natrag administracija-poveznica statistika-povratak">
+                <Link to={organizator ? "/organizator/izleti" : "/administracija/izleti"} className="gumb-natrag administracija-poveznica statistika-povratak">
                     ← Natrag na upravljanje izletima
                 </Link>
             </div>

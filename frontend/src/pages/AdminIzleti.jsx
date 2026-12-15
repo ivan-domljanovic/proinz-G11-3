@@ -1,3 +1,4 @@
+import NovaTockaInteresa from "../components/NovaTockaInteresa";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import AdminTermini from "../components/AdminTermini";
@@ -12,7 +13,8 @@ import {
     kreirajDodatnuUslugu,
     spremiDodatneUslugeIzleta,
     spremiIzlet,
-    obrisiIzlet
+    obrisiIzlet,
+    zahtjev
 } from "../services/adminIzletiApi"
 
 const prazanObrazac = {
@@ -41,7 +43,8 @@ const opcijeIzleta = [
     },
 ];
 
-export default function AdminIzleti() {
+export default function AdminIzleti({ organizator = false }) {
+    const potrebnaUloga = organizator ? "ORGANIZATOR" : "ADMINISTRATOR";
     const [parametri, setParametri] = useSearchParams();
     const terminiId = parametri.get("termini");
     const [izletZaTermine, setIzletZaTermine] = useState(null);
@@ -57,7 +60,8 @@ export default function AdminIzleti() {
     const [odabraniIzlet, setOdabraniIzlet] = useState(null);
     const uredivaniId = odabraniIzlet?.id ?? null;
     const [otvorenObrazac, setOtvorenObrazac] = useState(false);
-    const [trazeniId, setTrazeniId] = useState("");
+    const [novaTocka, setNovaTocka] = useState(false);
+    const [trazeniNaziv, setTrazeniNaziv] = useState("");
     const [radnjaUTijeku, setRadnjaUTijeku] = useState(false);
 
     const zakljucano = useRef(false);
@@ -75,14 +79,14 @@ export default function AdminIzleti() {
                 if (controller.signal.aborted) return;
                 setKorisnik(osoba);
 
-                if (!osoba.uloge?.includes("ADMINISTRATOR")) {
+                if (!osoba.uloge?.includes(potrebnaUloga)) {
                     return;
                 }
 
-                const ponuda = await dohvatiPonuduZaUpravljanje(controller.signal)
+                const ponuda = await dohvatiPonuduZaUpravljanje(controller.signal, organizator)
 
                 if (!controller.signal.aborted) {
-                    setIzleti(ponuda);
+                    setIzleti(organizator ? ponuda.filter((izlet) => izlet.organizatorId === osoba.id) : ponuda);
                 }
             } catch (error) {
                 if (!controller.signal.aborted) {
@@ -97,7 +101,7 @@ export default function AdminIzleti() {
 
         ucitaj();
         return () => controller.abort();
-    }, []);
+    }, [organizator, potrebnaUloga]);
 
     useEffect(() => {
         if (otvorenObrazac || terminiId != null || izleti.length === 0) return;
@@ -138,9 +142,15 @@ export default function AdminIzleti() {
     }, [otvorenObrazac]);
 
     useEffect(() => {
-        if (!terminiId || !korisnik?.uloge?.includes("ADMINISTRATOR")) return;
+        if (!terminiId || !korisnik?.uloge?.includes(potrebnaUloga)) return;
 
         if (String(odabraniIzlet?.id) === terminiId) return;
+        if (organizator && ucitavanje) return;
+        if (organizator && !izleti.some(({ id }) => String(id) === terminiId)) {
+            setGreskaTermina("Terminima možeš upravljati samo za svoje izlete.");
+            return;
+        }
+
 
         const controller = new AbortController();
         setGreskaTermina("");
@@ -150,7 +160,7 @@ export default function AdminIzleti() {
             if (!controller.signal.aborted) setGreskaTermina(error.message);
         });
         return () => controller.abort();
-    }, [terminiId, korisnik, odabraniIzlet?.id]);
+    }, [terminiId, korisnik, odabraniIzlet?.id, organizator, potrebnaUloga, ucitavanje, izleti]);
 
     function zatvoriTermine(izlet) {
         if (izlet && odabraniIzlet?.id !== izlet.id) postaviObrazac(izlet);
@@ -158,6 +168,7 @@ export default function AdminIzleti() {
     }
 
     function postaviObrazac(izlet) {
+        setNovaTocka(false);
         setOdabraniIzlet(izlet);
         setObrazac(izlet ? {
             naziv: izlet.naziv ?? "",
@@ -246,6 +257,28 @@ export default function AdminIzleti() {
         }
     }
 
+    async function dodajTocku(podaci) {
+        if (zakljucano.current) throw new Error("Pričekaj da se završi spremanje.");
+        zakljucano.current = true;
+        setRadnjaUTijeku(true);
+        try {
+            const tocka = await zahtjev("/api/atrakcije", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(podaci),
+            });
+            setPonudeneOpcije((prethodne) => ({
+                ...prethodne,
+                atrakcije: [...prethodne.atrakcije, tocka],
+            }));
+            setObrazac((prethodni) => ({ ...prethodni, atrakcije: [...prethodni.atrakcije, tocka.id] }));
+            setNovaTocka(false);
+        } finally {
+            zakljucano.current = false;
+            setRadnjaUTijeku(false);
+        }
+    }
+
     async function spremi(event) {
         event.preventDefault();
         if (zakljucano.current) return;
@@ -291,7 +324,7 @@ export default function AdminIzleti() {
 
         if (!window.confirm(
             `Obrisati izlet „${izlet.naziv}” i sve njegove termine? ` +
-            "Termini se brišu redom. Ako brisanje jednog termina ne uspije, prethodno obrisani termini neće se vratiti."
+            (organizator ? "" : "Termini se brišu redom. Ako brisanje jednog termina ne uspije, prethodno obrisani termini neće se vratiti.")
         )) {
             return;
         }
@@ -302,15 +335,15 @@ export default function AdminIzleti() {
         setPoruka("");
 
         try {
-            await obrisiIzlet(izlet.id);
+            if (organizator) {
+                await zahtjev(`/api/izleti/${izlet.id}`, { method: "DELETE" });
+            } else {
+                await obrisiIzlet(izlet.id);
+            }
 
             setIzleti((prethodni) =>
                 prethodni.filter((item) => item.id !== izlet.id));
 
-            if (rezultatPretrage === izlet.id) {
-                setRezultatPretrage(null);
-                setTrazeniId("");
-            }
             setPoruka(`Izlet „${izlet.naziv}” je obrisan.`);
         } catch (error) {
             setGreska(error.message);
@@ -320,29 +353,11 @@ export default function AdminIzleti() {
         }
     }
 
-    async function ucitajPoId(event) {
+    function pretraziPoNazivu(event) {
         event.preventDefault();
-        setRezultatPretrage(null);
-
-        if (zakljucano.current) return;
-
-        zakljucano.current = true;
-        setRadnjaUTijeku(true);
         setGreska("");
         setPoruka("");
-
-        try {
-            const izlet = await dohvatiIzletZaUpravljanje(trazeniId);
-            setIzleti((prethodni) => prethodni.some(({ id }) => id === izlet.id)
-                ? prethodni
-                : [...prethodni, izlet]);
-            setRezultatPretrage(izlet.id);
-        } catch (error) {
-            setGreska(error.message);
-        } finally {
-            zakljucano.current = false;
-            setRadnjaUTijeku(false);
-        }
+        setRezultatPretrage(trazeniNaziv.trim().toLocaleLowerCase("hr") || null);
     }
 
     if (ucitavanje) {
@@ -353,12 +368,12 @@ export default function AdminIzleti() {
         );
     }
 
-    if (!korisnik?.uloge?.includes("ADMINISTRATOR")) {
+    if (!korisnik?.uloge?.includes(potrebnaUloga)) {
         return (
             <section className="poruka">
-                <h1>Administracija</h1>
+                <h1>{organizator ? "Moji izleti" : "Administracija"}</h1>
                 <p role="alert">
-                    {greska || "Za pristup je potrebna uloga administratora."}
+                    {greska || (organizator ? "Za pristup je potrebna uloga organizatora." : "Za pristup je potrebna uloga administratora.")}
                 </p>
                 <Link to="/login">Prijavi se</Link>
             </section>
@@ -382,7 +397,7 @@ export default function AdminIzleti() {
                 </header>
                 {greskaTermina && <p className="poruka greska" role="alert">{greskaTermina}</p>}
                 {!izlet && !greskaTermina && <p role="status">Učitavanje izleta...</p>}
-                {izlet && <AdminTermini key={izlet.id} izletId={izlet.id} />}
+                {izlet && <AdminTermini key={izlet.id} izletId={izlet.id} organizator={organizator} />}
             </section>
         );
     }
@@ -458,6 +473,15 @@ export default function AdminIzleti() {
                                 />
                             </label>
 
+                            {organizator && ponudeneOpcije && (
+                                <div className="admin-siroko-polje">
+                                    <button className="gumb-natrag" type="button"
+                                            onClick={() => setNovaTocka((otvorena) => !otvorena)}>
+                                        {novaTocka ? "Zatvori kartu" : "Nova točka interesa"}
+                                    </button>
+                                    {novaTocka && <NovaTockaInteresa onDodaj={dodajTocku} />}
+                                </div>
+                            )}
                             {opcijeIzleta.map(({ polje, naziv, oznaka, polja, bezPretrage }) => (
                                 <AdminOdabir
                                     key={polje}
@@ -492,14 +516,15 @@ export default function AdminIzleti() {
 
     const prikazaniIzleti = rezultatPretrage == null
         ? izleti
-        : izleti.filter(({ id }) => id === rezultatPretrage);
+        : izleti.filter(({ naziv }) => naziv.toLocaleLowerCase("hr").includes(rezultatPretrage));
 
     return (
         <section className="admin-izleti">
             <header className="naslov-ponude admin-zaglavlje">
-                <h1>Upravljanje izletima</h1>
+                <h1>{organizator ? "Moji izleti" : "Upravljanje izletima"}</h1>
                 <div className="admin-izleti-zaglavlje-gumbi">
-                    <Link to="/administracija/statistika" className="gumb-natrag administracija-poveznica">
+                    <Link to={organizator ? "/organizator/statistika" : "/administracija/statistika"}
+                          className="gumb-natrag administracija-poveznica">
                         Statistika
                     </Link>
                     <button className="admin-gumb" type="button" disabled={radnjaUTijeku} onClick={noviIzlet}>
@@ -511,18 +536,18 @@ export default function AdminIzleti() {
             {greska && <p className="poruka greska" role="alert">{greska}</p>}
             {poruka && <p className="poruka" role="status">{poruka}</p>}
 
-            <form className="admin-dohvat" onSubmit={ucitajPoId}>
+            <form className="admin-dohvat" onSubmit={pretraziPoNazivu}>
                 <label>
-                    Pronađi izlet prema ID-u
-                    <input required type="number" min="1" step="1" value={trazeniId}
-                           onChange={(event) => setTrazeniId(event.target.value)} />
+                    Pronađi izlet po nazivu
+                    <input type="search" value={trazeniNaziv}
+                           onChange={(event) => setTrazeniNaziv(event.target.value)} />
                 </label>
                 <button className="gumb-natrag" type="submit" disabled={radnjaUTijeku}>Pronađi</button>
                 {rezultatPretrage != null && (
                     <button className="gumb-natrag" type="button" disabled={radnjaUTijeku}
                             onClick={() => {
                                 setRezultatPretrage(null);
-                                setTrazeniId("");
+                                setTrazeniNaziv("");
                                 setGreska("");
                             }}>
                         Prikaži sve izlete

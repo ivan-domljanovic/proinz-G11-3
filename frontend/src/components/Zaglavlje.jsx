@@ -67,6 +67,9 @@ export default function Zaglavlje() {
         <nav className="glavni-izbornik" aria-label="Glavni izbornik">
           <Link to="/">Izleti</Link>
           <Link to="/moj-racun/rezervacije">Moje rezervacije</Link>
+          {korisnik?.uloge?.includes("ORGANIZATOR") && (
+              <Link to="/organizator/izleti">Moji izleti</Link>
+          )}
           {korisnik?.uloge?.includes("ADMINISTRATOR") && (
               <Link to="/administracija/izleti">
                 Administracija

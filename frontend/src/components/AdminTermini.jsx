@@ -1,3 +1,4 @@
+import ResursiTermina from "./ResursiTermina";
 import {useEffect, useId, useRef, useState} from "react";
 import {
     dohvatiTermineZaUpravljanje, dohvatiVodice, spremiTermin, obrisiTermin,
@@ -41,7 +42,7 @@ function upozorenjaTermina(termin, datum) {
     return upozorenja.join(" ");
 }
 
-export default function AdminTermini({izletId}){
+export default function AdminTermini({izletId, organizator = false}){
     const [termini, setTermini] = useState([]);
     const [obrazac, setObrazac] = useState({ ...prazanTermin });
     const [uredivaniId, setUredivaniId] = useState(null);
@@ -115,13 +116,13 @@ export default function AdminTermini({izletId}){
         const controller = new AbortController();
         setPonudeniVodici(null);
         setGreskaVodica("");
-        dohvatiVodice(controller.signal).then((opcije) => {
+        dohvatiVodice(controller.signal, organizator).then((opcije) => {
             if (!controller.signal.aborted) setPonudeniVodici(opcije);
         }).catch((error) => {
             if (!controller.signal.aborted) setGreskaVodica(error.message);
         });
         return () => controller.abort();
-    }, [otvorenObrazac]);
+    }, [otvorenObrazac, organizator, uredivaniId]);
 
     function promijeniPolje(event) {
         const { name, value } = event.target;
@@ -411,6 +412,7 @@ export default function AdminTermini({izletId}){
                                         <span className="admin-greska-polja"> Ukloni višak vodiča prije spremanja.</span>
                                     )}
                                 </p>
+                                {organizator && <p>Možeš odabrati vodiče s vlastitih postojećih termina.</p>}
                                 <div className="admin-unos-stavke">
                                     <select aria-label="Odaberi vodiča" value={odabraniVodic}
                                             disabled={!mozeDodatiVodica || dostupniVodici.length === 0}
@@ -444,6 +446,10 @@ export default function AdminTermini({izletId}){
                                 )}
                             </fieldset>
                         </div>
+
+                        {organizator && uredivaniId != null && (
+                            <ResursiTermina key={uredivaniId} terminId={uredivaniId} />
+                        )}
 
                         <div className="admin-akcije">
                             <button className="admin-gumb" type="submit">

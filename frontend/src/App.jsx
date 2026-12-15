@@ -50,7 +50,7 @@ export default function App() {
                 />
                 <Route
                     path="/administracija/izleti"
-                    element={<AdminIzleti />}
+                    element={<AdminIzleti key="administracija" />}
                 />
                 <Route
                     path="/administracija/korisnici"
@@ -61,6 +61,8 @@ export default function App() {
                     element={<AdminResursi />}
                 />
                 <Route path="/administracija/statistika" element={<AdminStatistika />} />
+                <Route path="/organizator/izleti" element={<AdminIzleti key="organizator" organizator />} />
+                <Route path="/organizator/statistika" element={<AdminStatistika key="organizator" organizator />} />
             </Routes>
         </main>
 

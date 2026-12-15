@@ -10,7 +10,7 @@ export async function zahtjev(url, options ={}){
     }
 
     if (odgovor.status === 403) {
-        throw new Error("Nemate administratorske ovlasti.");
+        throw new Error("Nemate ovlasti za ovu radnju.");
     }
 
     if (!odgovor.ok) {
@@ -32,8 +32,8 @@ export function dohvatiAdminKorisnika(signal) {
     return zahtjev("/api/me", { signal });
 }
 
-export function dohvatiPonuduZaUpravljanje(signal) {
-    return zahtjev("/api/izleti", { signal });
+export function dohvatiPonuduZaUpravljanje(signal, samoMoji = false) {
+    return zahtjev(samoMoji ? "/api/izleti/moji" : "/api/izleti", { signal });
 }
 
 export function dohvatiIzletZaUpravljanje(id, signal) {
@@ -92,7 +92,15 @@ export function spremiTermin(id, podaci) {
     );
 }
 
-export async function dohvatiVodice(signal) {
+export async function dohvatiVodice(signal, organizator = false) {
+    if (organizator) {
+        const termini = await zahtjev("/api/termini", { signal });
+        const jedinstveni = new Map(termini.flatMap(({ vodici }) =>
+            (vodici ?? []).map(({ id, ime, prezime }) => [id, { id, naziv: `${ime} ${prezime}` }])
+        ));
+        return [...jedinstveni.values()];
+    }
+
     const korisnici = await zahtjev("/api/admin/korisnici", { signal });
     return korisnici.filter(({ uloge }) => uloge.includes("VODIC"))
         .map(({ id, ime, prezime }) => ({ id, naziv: `${ime} ${prezime}` }));
