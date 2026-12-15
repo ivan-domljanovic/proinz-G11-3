@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { dohvatiAdminKorisnika, dohvatiPonuduZaUpravljanje, dohvatiTermineZaUpravljanje, zahtjev } from "../services/adminIzletiApi";
-import { cijenaFormat } from "../utils/formatiranje";
+import { cijenaFormat, datumFormat } from "../utils/formatiranje";
 
 const brojFormat = new Intl.NumberFormat("hr-HR", { maximumFractionDigits: 2 });
 const postotakFormat = new Intl.NumberFormat("hr-HR", {
@@ -60,13 +60,64 @@ function csvPolje(vrijednost) {
     return '"' + tekst.replaceAll('"', '""') + '"';
 }
 
+async function dohvatiOrganizatorskuStatistiku(korisnik, vrsta, od, doDatuma, signal) {
+    const ponuda = await dohvatiPonuduZaUpravljanje(signal, true);
+    const vlastiti = ponuda.filter((izlet) => izlet.organizatorId === korisnik.id);
+    if (vrsta === "izleti" && !od && !doDatuma) {
+        return Promise.all(vlastiti.map(({ id }) => zahtjev(`/api/statistika/izleti/${id}`, { signal })));
+    }
+
+    const grupe = await Promise.all(vlastiti.map(async (izlet) => {
+        const termini = await dohvatiTermineZaUpravljanje(izlet.id, signal);
+        const odabrani = termini.filter(({ datumVrijeme }) => {
+            const datum = datumVrijeme?.slice(0, 10);
+            return datum && (!od || datum >= od) && (!doDatuma || datum <= doDatuma);
+        });
+        const redci = await Promise.all(odabrani.map(async (termin) => ({
+            ...await zahtjev(`/api/statistika/termini/${termin.id}`, { signal }),
+            datumVrijeme: termin.datumVrijeme,
+            kapacitet: termin.kapacitet,
+        })));
+        return { izlet, redci };
+    }));
+
+    if (vrsta === "termini") return grupe.flatMap(({ redci }) => redci);
+
+    return grupe.filter(({ redci }) => redci.length > 0).map(({ izlet, redci }) => {
+        const zbroj = (polje) => redci.reduce((ukupno, redak) => ukupno + (redak[polje] ?? 0), 0);
+        const kapacitet = zbroj("kapacitet");
+        const zauzeto = redci.reduce((ukupno, redak) =>
+            ukupno + (redak.kapacitet ?? 0) * (redak.popunjenost ?? 0), 0);
+        return {
+            naziv: izlet.naziv,
+            kategorija: izlet.kategorijaAktivnosti,
+            lokacija: izlet.lokacija,
+            brojRealiziranihRezervacija: zbroj("brojRealiziranihRezervacija"),
+            brojOtkazanihRezervacija: zbroj("brojOtkazanihRezervacija"),
+            popunjenost: kapacitet ? zauzeto / kapacitet : 0,
+            prihod: zbroj("prihod"),
+        };
+    });
+}
+
 export default function AdminStatistika({ organizator = false }) {
     const [vrsta, setVrsta] = useState("izleti");
     const [rezultat, setRezultat] = useState(null);
+    const [od, setOd] = useState("");
+    const [doDatuma, setDoDatuma] = useState("");
+    const neispravanRaspon = od && doDatuma && od > doDatuma;
     const izvjestaj = izvjestaji[vrsta];
-    const prikaz = rezultat?.vrsta === vrsta ? rezultat : null;
+    let stupci = izvjestaj.stupci;
+    if (organizator && vrsta === "termini") {
+        stupci = [["datumVrijeme", "Datum i vrijeme", (vrijednost) => datumFormat.format(new Date(vrijednost))], ...stupci];
+    } else if (organizator && (od || doDatuma)) {
+        stupci = stupci.filter(([polje]) => polje !== "prosjecnaOcjena");
+    }
+    const prikaz = rezultat?.vrsta === vrsta && rezultat.od === od && rezultat.doDatuma === doDatuma
+        ? rezultat : null;
 
     useEffect(() => {
+        if (neispravanRaspon) return;
         const kontroler = new AbortController();
         const { signal } = kontroler;
 
@@ -77,39 +128,29 @@ export default function AdminStatistika({ organizator = false }) {
                 if (!korisnik.uloge?.includes(uloga)) {
                     throw new Error("Nemate ovlasti za ovaj pregled.");
                 }
-                let redci;
-                if (organizator) {
-                    const ponuda = await dohvatiPonuduZaUpravljanje(signal, true);
-                    const vlastiti = ponuda.filter((izlet) => izlet.organizatorId === korisnik.id);
-                    const stavke = vrsta === "termini"
-                        ? (await Promise.all(vlastiti.map(({ id }) =>
-                            dohvatiTermineZaUpravljanje(id, signal)))).flat()
-                        : vlastiti;
-                    redci = await Promise.all(stavke.map(({ id }) =>
-                        zahtjev(`/api/statistika/${vrsta}/${id}`, { signal })));
-                } else {
-                    redci = await zahtjev(`/api/statistika/${vrsta}`, { signal });
-                }
-                if (!signal.aborted) setRezultat({ vrsta, redci });
+                const redci = organizator
+                    ? await dohvatiOrganizatorskuStatistiku(korisnik, vrsta, od, doDatuma, signal)
+                    : await zahtjev(`/api/statistika/${vrsta}`, { signal });
+                if (!signal.aborted) setRezultat({ vrsta, od, doDatuma, redci });
             } catch (error) {
-                if (!signal.aborted) setRezultat({ vrsta, greska: error.message });
+                if (!signal.aborted) setRezultat({ vrsta, od, doDatuma, greska: error.message });
             }
         }
 
         ucitaj();
         return () => kontroler.abort();
-    }, [vrsta, organizator]);
+    }, [vrsta, organizator, od, doDatuma, neispravanRaspon]);
 
     function izveziCsv() {
         const vrijednosti = [
-            izvjestaj.stupci.map(([, naslov]) => naslov),
-            ...prikaz.redci.map((redak) => izvjestaj.stupci.map((stupac) => prikaziVrijednost(redak, stupac))),
+            stupci.map(([, naslov]) => naslov),
+            ...prikaz.redci.map((redak) => stupci.map((stupac) => prikaziVrijednost(redak, stupac))),
         ];
         const sadrzaj = vrijednosti.map((redak) => redak.map(csvPolje).join(";")).join("\r\n");
         const url = URL.createObjectURL(new Blob(["\uFEFF", sadrzaj], { type: "text/csv;charset=utf-8" }));
         const poveznica = document.createElement("a");
         poveznica.href = url;
-        poveznica.download = `statistika-${vrsta}.csv`;
+        poveznica.download = `statistika-${[vrsta, od, doDatuma].filter(Boolean).join("-")}.csv`;
         document.body.append(poveznica);
         poveznica.click();
         poveznica.remove();
@@ -120,7 +161,7 @@ export default function AdminStatistika({ organizator = false }) {
         <section className="admin-izleti admin-statistika">
             <header className="statistika-zaglavlje">
                 <h1>Statistika</h1>
-                <p>Podaci za cijelo dostupno razdoblje</p>
+                <p>{od || doDatuma ? "Razdoblje prema datumu održavanja termina" : "Podaci za cijelo dostupno razdoblje"}</p>
             </header>
             <div className="statistika-red-alata">
                 <div className="statistika-alati">
@@ -135,6 +176,22 @@ export default function AdminStatistika({ organizator = false }) {
                             ))}
                         </select>
                     </label>
+                    {organizator && (
+                        <>
+                            <label>Od datuma
+                                <input type="date" value={od} onChange={(event) => {
+                                    setRezultat(null);
+                                    setOd(event.target.value);
+                                }} />
+                            </label>
+                            <label>Do datuma
+                                <input type="date" value={doDatuma} onChange={(event) => {
+                                    setRezultat(null);
+                                    setDoDatuma(event.target.value);
+                                }} />
+                            </label>
+                        </>
+                    )}
                     <button className="admin-gumb" type="button" onClick={izveziCsv}
                             disabled={!prikaz?.redci?.length}>Izvezi CSV</button>
                 </div>
@@ -143,21 +200,22 @@ export default function AdminStatistika({ organizator = false }) {
                 </Link>
             </div>
 
-            {!prikaz && <p role="status">Učitavanje statistike…</p>}
+            {neispravanRaspon && <p className="poruka greska" role="alert">Završni datum mora biti na ili nakon početnog.</p>}
+            {!prikaz && !neispravanRaspon && <p role="status">Učitavanje statistike…</p>}
             {prikaz?.greska && <p className="poruka greska" role="alert">{prikaz.greska}</p>}
             {prikaz?.redci?.length === 0 && <p>Nema podataka za ovaj izvještaj.</p>}
             {prikaz?.redci?.length > 0 && (
                 <div className="tablica-statistike">
                     <table aria-label={izvjestaj.naziv}>
                         <thead>
-                            <tr>{izvjestaj.stupci.map(([polje, naslov]) => (
+                            <tr>{stupci.map(([polje, naslov]) => (
                                 <th key={polje} scope="col">{naslov}</th>
                             ))}</tr>
                         </thead>
                         <tbody>
                             {prikaz.redci.map((redak, indeks) => (
                                 <tr key={indeks}>
-                                    {izvjestaj.stupci.map((stupac) => (
+                                    {stupci.map((stupac) => (
                                         <td key={stupac[0]}>
                                             <span className="statistika-oznaka" aria-hidden="true">{stupac[1]}</span>
                                             {prikaziVrijednost(redak, stupac) || "—"}

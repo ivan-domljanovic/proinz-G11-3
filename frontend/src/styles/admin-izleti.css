@@ -308,7 +308,7 @@
   font-weight: 600;
 }
 
-.statistika-alati select {
+.statistika-alati :is(select, input[type="date"]) {
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid #d5dfcf;
