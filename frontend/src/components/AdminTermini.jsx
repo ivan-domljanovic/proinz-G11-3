@@ -447,7 +447,7 @@ export default function AdminTermini({izletId, organizator = false}){
                             </fieldset>
                         </div>
 
-                        {organizator && uredivaniId != null && (
+                        {uredivaniId != null && (
                             <ResursiTermina key={uredivaniId} terminId={uredivaniId} />
                         )}
 

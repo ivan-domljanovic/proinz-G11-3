@@ -83,7 +83,7 @@ export default function AdminIzleti({ organizator = false }) {
                     return;
                 }
 
-                const ponuda = await dohvatiPonuduZaUpravljanje(controller.signal, organizator)
+                const ponuda = await dohvatiPonuduZaUpravljanje(controller.signal, true)
 
                 if (!controller.signal.aborted) {
                     setIzleti(organizator ? ponuda.filter((izlet) => izlet.organizatorId === osoba.id) : ponuda);
@@ -473,7 +473,7 @@ export default function AdminIzleti({ organizator = false }) {
                                 />
                             </label>
 
-                            {organizator && ponudeneOpcije && (
+                            {ponudeneOpcije && (
                                 <div className="admin-siroko-polje">
                                     <button className="gumb-natrag" type="button"
                                             onClick={() => setNovaTocka((otvorena) => !otvorena)}>

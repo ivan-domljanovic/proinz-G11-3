@@ -60,14 +60,14 @@ function csvPolje(vrijednost) {
     return '"' + tekst.replaceAll('"', '""') + '"';
 }
 
-async function dohvatiOrganizatorskuStatistiku(korisnik, vrsta, od, doDatuma, signal) {
+async function dohvatiStatistikuTerminaIRazdoblja(korisnik, organizator, vrsta, od, doDatuma, signal) {
     const ponuda = await dohvatiPonuduZaUpravljanje(signal, true);
-    const vlastiti = ponuda.filter((izlet) => izlet.organizatorId === korisnik.id);
+    const dostupniIzleti = organizator ? ponuda.filter((izlet) => izlet.organizatorId === korisnik.id) : ponuda;
     if (vrsta === "izleti" && !od && !doDatuma) {
-        return Promise.all(vlastiti.map(({ id }) => zahtjev(`/api/statistika/izleti/${id}`, { signal })));
+        return Promise.all(dostupniIzleti.map(({ id }) => zahtjev(`/api/statistika/izleti/${id}`, { signal })));
     }
 
-    const grupe = await Promise.all(vlastiti.map(async (izlet) => {
+    const grupe = await Promise.all(dostupniIzleti.map(async (izlet) => {
         const termini = await dohvatiTermineZaUpravljanje(izlet.id, signal);
         const odabrani = termini.filter(({ datumVrijeme }) => {
             const datum = datumVrijeme?.slice(0, 10);
@@ -105,12 +105,13 @@ export default function AdminStatistika({ organizator = false }) {
     const [rezultat, setRezultat] = useState(null);
     const [od, setOd] = useState("");
     const [doDatuma, setDoDatuma] = useState("");
+    const prikaziDatume = vrsta === "izleti" || vrsta === "termini";
     const neispravanRaspon = od && doDatuma && od > doDatuma;
     const izvjestaj = izvjestaji[vrsta];
     let stupci = izvjestaj.stupci;
-    if (organizator && vrsta === "termini") {
+    if (vrsta === "termini" && (organizator || od || doDatuma)) {
         stupci = [["datumVrijeme", "Datum i vrijeme", (vrijednost) => datumFormat.format(new Date(vrijednost))], ...stupci];
-    } else if (organizator && (od || doDatuma)) {
+    } else if (prikaziDatume && (od || doDatuma)) {
         stupci = stupci.filter(([polje]) => polje !== "prosjecnaOcjena");
     }
     const prikaz = rezultat?.vrsta === vrsta && rezultat.od === od && rezultat.doDatuma === doDatuma
@@ -128,8 +129,8 @@ export default function AdminStatistika({ organizator = false }) {
                 if (!korisnik.uloge?.includes(uloga)) {
                     throw new Error("Nemate ovlasti za ovaj pregled.");
                 }
-                const redci = organizator
-                    ? await dohvatiOrganizatorskuStatistiku(korisnik, vrsta, od, doDatuma, signal)
+                const redci = organizator || (prikaziDatume && (od || doDatuma))
+                    ? await dohvatiStatistikuTerminaIRazdoblja(korisnik, organizator, vrsta, od, doDatuma, signal)
                     : await zahtjev(`/api/statistika/${vrsta}`, { signal });
                 if (!signal.aborted) setRezultat({ vrsta, od, doDatuma, redci });
             } catch (error) {
@@ -139,7 +140,7 @@ export default function AdminStatistika({ organizator = false }) {
 
         ucitaj();
         return () => kontroler.abort();
-    }, [vrsta, organizator, od, doDatuma, neispravanRaspon]);
+    }, [vrsta, organizator, od, doDatuma, neispravanRaspon, prikaziDatume]);
 
     function izveziCsv() {
         const vrijednosti = [
@@ -169,14 +170,19 @@ export default function AdminStatistika({ organizator = false }) {
                         Izvještaj
                         <select value={vrsta} onChange={(event) => {
                             setRezultat(null);
-                            setVrsta(event.target.value);
+                            const sljedeci = event.target.value;
+                            if (sljedeci !== "izleti" && sljedeci !== "termini") {
+                                setOd("");
+                                setDoDatuma("");
+                            }
+                            setVrsta(sljedeci);
                         }}>
                             {Object.entries(izvjestaji).filter(([id]) => !organizator || id === "izleti" || id === "termini").map(([id, { naziv }]) => (
                                 <option key={id} value={id}>{naziv}</option>
                             ))}
                         </select>
                     </label>
-                    {organizator && (
+                    {prikaziDatume && (
                         <>
                             <label>Od datuma
                                 <input type="date" value={od} onChange={(event) => {
