@@ -112,6 +112,14 @@ public class TerminServiceImpl implements TerminService {
             termin.setVodici(new HashSet<>(vodici));
         }
 
+        for (var dodjela : termin.getResursi()) {
+            provjeriRaspolozivostResursa(
+                    termin,
+                    dodjela.getResurs(),
+                    dodjela.getKolicina()
+            );
+        }
+
         return termin;
     }
 
