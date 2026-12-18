@@ -27,6 +27,29 @@ public class RezervacijaServiceImpl implements RezervacijaService {
     private final MailService mailService;
     private final TerminRepository terminRepository;
 
+    private List<DodatnaUsluga> dohvatiDodatneUsluge(
+            Termin termin, List<Long> dodatneUslugeId) {
+
+        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
+
+        for (Long id : dodatneUslugeId) {
+            var usluga = dodatnaUslugaService.getDodatnaUsluga(id);
+
+            boolean pripadaIzletu = termin.getIzlet().getDodatneUsluge()
+                    .stream()
+                    .anyMatch(u -> u.getId().equals(id));
+
+            if (!pripadaIzletu) {
+                throw new IllegalArgumentException(
+                        "Dodatna usluga ne pripada izletu odabranog termina");
+            }
+
+            dodatneUsluge.add(usluga);
+        }
+
+        return dodatneUsluge;
+    }
+
     @Override
     @Transactional
     public Rezervacija rezerviraj(RezervacijaRequest request, Long korisnikId) {
@@ -35,21 +58,7 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         var termin = terminRepository.findByIdForUpdate(request.terminId())
                 .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
 
-        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
-        for (Long dodatnaUslugaId : request.dodatneUslugeId()) {
-            var usluga = dodatnaUslugaService.getDodatnaUsluga(dodatnaUslugaId);
-
-            boolean pripadaIzletu = termin.getIzlet().getDodatneUsluge().stream()
-                    .anyMatch(u -> u.getId().equals(usluga.getId()));
-
-            if (!pripadaIzletu) {
-                throw new IllegalArgumentException(
-                        "Dodatna usluga ne pripada izletu odabranog termina"
-                );
-            }
-
-            dodatneUsluge.add(usluga);
-        }
+        var dodatneUsluge = dohvatiDodatneUsluge(termin, request.dodatneUslugeId());
         if (termin.getDatumVrijeme().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Termin je već prošao");
         }
@@ -81,10 +90,7 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         }
         var noviBrojPotrebnihMjesta = trenutnaRezervacija.getStatus().equals(
                 Status.POTVRDENO) ? request.brojMjesta() - trenutnaRezervacija.getBrojMjesta() : request.brojMjesta();
-        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
-        for (Long dodatnaUslugaId : request.dodatneUslugeId()) {
-            dodatneUsluge.add(dodatnaUslugaService.getDodatnaUsluga(dodatnaUslugaId));
-        }
+        var dodatneUsluge = dohvatiDodatneUsluge(termin, request.dodatneUslugeId());
         var brojSlobodnihMjesta = terminService.dohvatiBrojSlobodnihMjesta(termin);
         trenutnaRezervacija.setBrojMjesta(request.brojMjesta());
         trenutnaRezervacija.setDodatneUsluge(dodatneUsluge);
