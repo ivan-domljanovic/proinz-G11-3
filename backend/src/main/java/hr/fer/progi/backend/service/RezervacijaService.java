@@ -1,6 +1,7 @@
 package hr.fer.progi.backend.service;
 
 import hr.fer.progi.backend.dto.request.RezervacijaRequest;
+import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.model.Rezervacija;
 
 import java.util.List;
@@ -21,4 +22,6 @@ public interface RezervacijaService {
     List<Rezervacija> dohvatiSveKorisnikoveRezervacije(Long korisnikId);
 
     void realiziraj(Long id);
+
+    List<Rezervacija> pretraziRezervacije(Long izletId, Long terminId, Status status);
 }

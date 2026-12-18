@@ -1,8 +1,11 @@
 package hr.fer.progi.backend.controller;
 
 import hr.fer.progi.backend.dto.request.UlogaUpdateRequest;
+import hr.fer.progi.backend.dto.response.AdminRezervacijaResponse;
 import hr.fer.progi.backend.dto.response.KorisnikResponse;
+import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.mapper.KorisnikMapper;
+import hr.fer.progi.backend.mapper.RezervacijaMapper;
 import hr.fer.progi.backend.service.KorisnikService;
 import hr.fer.progi.backend.service.RezervacijaService;
 import jakarta.validation.Valid;
@@ -20,6 +23,7 @@ public class AdminController {
     private final KorisnikMapper korisnikMapper;
     private final KorisnikService korisnikService;
     private final RezervacijaService rezervacijaService;
+    private final RezervacijaMapper rezervacijaMapper;
 
     @GetMapping("/korisnici")
     public ResponseEntity<List<KorisnikResponse>> dohvatiSve() {
@@ -47,4 +51,12 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/rezervacije")
+    public ResponseEntity<List<AdminRezervacijaResponse>> dohvatiRezervacije(
+            @RequestParam(required = false) Long izletId,
+            @RequestParam(required = false) Long terminId,
+            @RequestParam(required = false) Status status) {
+        var data = rezervacijaService.pretraziRezervacije(izletId, terminId, status);
+        return ResponseEntity.ok(data.stream().map(rezervacijaMapper::toAdminResponse).toList());
+    }
 }

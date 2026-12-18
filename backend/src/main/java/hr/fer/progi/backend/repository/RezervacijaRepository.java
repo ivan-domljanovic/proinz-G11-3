@@ -1,5 +1,6 @@
 package hr.fer.progi.backend.repository;
 
+import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.model.Korisnik;
 import hr.fer.progi.backend.model.Rezervacija;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +26,16 @@ public interface RezervacijaRepository extends JpaRepository<Rezervacija, Long> 
         ORDER BY r.vrijemeRezervacije ASC, r.id ASC
         """)
     List<Rezervacija> dohvatiZahtjeveZaTermin(@Param("terminId") Long terminId);
+
+    @Query("""
+        SELECT r FROM Rezervacija r
+        WHERE (:izletId IS NULL OR r.termin.izlet.id = :izletId)
+          AND (:terminId IS NULL OR r.termin.id = :terminId)
+          AND (:status IS NULL OR r.status = :status)
+        ORDER BY r.vrijemeRezervacije DESC
+        """)
+    List<Rezervacija> pretrazi(
+            @Param("izletId") Long izletId,
+            @Param("terminId") Long terminId,
+            @Param("status") Status status);
 }

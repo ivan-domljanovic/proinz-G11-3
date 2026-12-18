@@ -183,11 +183,17 @@ public class RezervacijaServiceImpl implements RezervacijaService {
             throw new IllegalStateException("Rezervacija nije potvrdena.");
         }
 
-        if (termin.getDatumVrijeme().plusMinutes(termin.getTrajanjeMinuta()).isAfter(LocalDateTime.now())) {
+        if (termin.getDatumVrijeme().plusMinutes(termin.getTrajanjeMinuta()).isAfter(
+                LocalDateTime.now())) {
             throw new IllegalStateException("Termin jos nije zavrsio.");
         }
 
         rezervacija.setStatus(Status.REALIZIRANO);
         rezervacijaRepository.save(rezervacija);
+    }
+
+    @Override
+    public List<Rezervacija> pretraziRezervacije(Long izletId, Long terminId, Status status) {
+        return rezervacijaRepository.pretrazi(izletId, terminId, status);
     }
 }
