@@ -36,4 +36,9 @@ public class VodicServiceImpl implements VodicService {
     public List<VodicStatistikaResponse> dohvatiStatistikuSvihVodicaSortiranoPoOcjeniSilazno() {
         return vodicRepository.dohvatiStatistikuSvihVodicaSortiranoPoOcjeniSilazno();
     }
+
+    @Override
+    public List<Korisnik> dohvatiVodice() {
+        return vodicRepository.findAllByUlogeContaining(Uloga.VODIC);
+    }
 }

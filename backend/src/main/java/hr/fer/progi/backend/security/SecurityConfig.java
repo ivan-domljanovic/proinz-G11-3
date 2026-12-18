@@ -30,7 +30,7 @@ public class SecurityConfig {
                                 .requestMatchers("/oauth2/authorization/**",
                                         "/login/oauth2/code/**").permitAll()
 
-                                .requestMatchers(HttpMethod.GET, "/api/izleti/moji")
+                                .requestMatchers(HttpMethod.GET, "/api/izleti/moji", "/api/vodici")
                                 .hasAnyRole(Uloga.ADMINISTRATOR.name(), Uloga.ORGANIZATOR.name())
 
                                 .requestMatchers(HttpMethod.GET, "/api/izleti",

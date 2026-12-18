@@ -11,4 +11,6 @@ public interface VodicService {
     VodicStatistikaResponse dohvatiStatistikuVodica(Long id);
 
     List<VodicStatistikaResponse> dohvatiStatistikuSvihVodicaSortiranoPoOcjeniSilazno();
+
+    List<Korisnik> dohvatiVodice();
 }

@@ -1,6 +1,7 @@
 package hr.fer.progi.backend.repository;
 
 import hr.fer.progi.backend.dto.response.VodicStatistikaResponse;
+import hr.fer.progi.backend.enums.Uloga;
 import hr.fer.progi.backend.model.Korisnik;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -58,4 +59,6 @@ public interface VodicRepository extends JpaRepository<Korisnik, Long> {
             ORDER BY AVG(rv.ocjena) DESC
             """)
     List<VodicStatistikaResponse> dohvatiStatistikuSvihVodicaSortiranoPoOcjeniSilazno();
+
+    List<Korisnik> findAllByUlogeContaining(Uloga uloga);
 }
