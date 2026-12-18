@@ -13,7 +13,9 @@ public interface RezervacijaService {
 
     void otkazi(Long id, Long korisnikId);
 
-    void potvrdiZahtjeve(Long terminId, Integer brojMjesta);
+    void potvrdiAdmin(Long id);
+
+    void otkaziAdmin(Long id);
 
     Rezervacija getRezervacija(Long id);
 

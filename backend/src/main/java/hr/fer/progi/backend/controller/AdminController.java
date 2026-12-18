@@ -45,6 +45,18 @@ public class AdminController {
         return ResponseEntity.ok(korisnikMapper.toResponse(data));
     }
 
+    @PostMapping("/rezervacije/{id}/potvrdi")
+    public ResponseEntity<Void> potvrdiRezervaciju(@PathVariable Long id) {
+        rezervacijaService.potvrdiAdmin(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/rezervacije/{id}/otkazi")
+    public ResponseEntity<Void> otkaziRezervaciju(@PathVariable Long id) {
+        rezervacijaService.otkaziAdmin(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/rezervacije/{id}/realiziraj")
     public ResponseEntity<Void> realizirajRezervaciju(@PathVariable Long id) {
         rezervacijaService.realiziraj(id);

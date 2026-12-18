@@ -74,6 +74,13 @@ public interface TerminRepository extends JpaRepository<Termin, Long> {
     @Query("SELECT t FROM Termin t WHERE t.id = :id AND t.obrisan = false")
     Optional<Termin> findByIdForUpdate(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT t FROM Termin t
+            WHERE t.id = (SELECT r.termin.id FROM Rezervacija r WHERE r.id = :rezervacijaId)
+            """)
+    Optional<Termin> findByRezervacijaIdForUpdate(@Param("rezervacijaId") Long rezervacijaId);
+
     @Query("""
             SELECT new hr.fer.progi.backend.dto.response.TerminStatistikaResponse(
                 t.izlet.naziv,
