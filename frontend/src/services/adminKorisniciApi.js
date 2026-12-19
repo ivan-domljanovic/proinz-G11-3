@@ -1,4 +1,5 @@
 import { zahtjev } from "./adminIzletiApi";
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 //vraća popis korisnika
 export function dohvatiKorisnike(signal){

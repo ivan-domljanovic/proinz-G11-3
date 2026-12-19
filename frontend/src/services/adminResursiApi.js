@@ -1,4 +1,5 @@
 import { zahtjev } from "./adminIzletiApi.js";
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 //popis svih resursa
 export function dohvatiResurse(signal) {

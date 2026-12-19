@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { zahtjev } from "../services/adminIzletiApi";
 import { dohvatiResurse } from "../services/adminResursiApi";
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export default function ResursiTermina({ terminId }) {
     const [podaci, setPodaci] = useState(null);
