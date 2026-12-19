@@ -32,11 +32,11 @@ jobs:
               s|`/api/|`\${API_URL}/api/|g;
             '
 
-      # Opens a PR with the changes so you can review the diff before merging.
-      # (Does nothing if no files changed.)
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: "chore: prefix API calls with API_URL"
-          branch: chore/api-url-prefix
-          title: "Prefix API calls with API_URL"
-          body: "Automated rewrite of `/api/...` strings to `${API_URL}/api/...`. Please review the diff."
+      # Commits the changes if any were made
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$FRONTEND_DIR"
+          git diff --cached --quiet || git commit -m "chore: prefix API calls with API_URL"
+          git push
