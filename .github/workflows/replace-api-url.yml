@@ -1,14 +1,12 @@
 name: Prefix API URLs
 
-# Run manually from the Actions tab (it's a one-off refactor, not something for every push)
 on:
   push:
-    branches: [deployment/testing]   # change to the branch you want this to run on
-  workflow_dispatch:
+    branches: [main]   # change to the branch you want this to run on
+  workflow_dispatch:   # also lets you run it manually from the Actions tab
 
 permissions:
   contents: write
-  pull-requests: write
 
 env:
   # Folder containing your frontend source. Change this to match your repo.
@@ -20,19 +18,59 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Turns '/api/users/1', "/api/users/1" or `/api/users/1`
-      # into `${API_URL}/api/users/1` (always a backtick string, so ${} works)
-      - name: Rewrite /api/ references
+      # 1. Turns '/api/users/1', "/api/users/1" or `/api/users/1`
+      #    into `${API_URL}/api/users/1` (always a backtick string, so ${} works)
+      # 2. In every file that now uses ${API_URL}, adds the API_URL constant
+      #    below the last import (skipped if the file already defines it)
+      - name: Rewrite /api/ references and add API_URL
         run: |
-          find "$FRONTEND_DIR" -type f \
-            \( -name '*.js' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' \) \
-            -not -path '*/node_modules/*' -print0 \
-          | xargs -0 -r perl -pi -e '
-              s|([\x27"])/api/([^\x27"`\n]*)\1|`\${API_URL}/api/$2`|g;
-              s|`/api/|`\${API_URL}/api/|g;
-            '
+          python3 - <<'PY'
+          import os
+          import re
 
-      # Commits the changes if any were made
+          ROOT = os.environ["FRONTEND_DIR"]
+          EXTENSIONS = (".js", ".jsx", ".ts", ".tsx")
+          DECLARATION = 'const API_URL = import.meta.env.VITE_API_URL ?? "";'
+
+          QUOTED_API = re.compile(r'''(['"])/api/([^'"`\n]*)\1''')
+          IMPORT = re.compile(
+              r'''^import\s+(?:[\w*{}\s,$]+?\s+from\s+)?(['"])[^'"\n]+\1[ \t]*;?[ \t]*(?=\r?$)''',
+              re.M,
+          )
+          ALREADY_DEFINED = re.compile(
+              r'''\b(?:const|let|var)\s+API_URL\b|\bimport\s[^;'"]*\bAPI_URL\b'''
+          )
+
+          for dirpath, dirnames, filenames in os.walk(ROOT):
+              dirnames[:] = [d for d in dirnames if d != "node_modules"]
+              for name in filenames:
+                  if not name.endswith(EXTENSIONS):
+                      continue
+                  path = os.path.join(dirpath, name)
+                  with open(path, encoding="utf-8", newline="") as f:
+                      original = f.read()
+
+                  text = QUOTED_API.sub(r'`${API_URL}/api/\2`', original)
+                  text = text.replace("`/api/", "`${API_URL}/api/")
+
+                  if "${API_URL}" in text and not ALREADY_DEFINED.search(text):
+                      newline = "\r\n" if "\r\n" in text else "\n"
+                      last_import = None
+                      for last_import in IMPORT.finditer(text):
+                          pass
+                      if last_import:
+                          end = last_import.end()
+                          text = text[:end] + newline + DECLARATION + text[end:]
+                      else:
+                          text = DECLARATION + newline + text
+
+                  if text != original:
+                      with open(path, "w", encoding="utf-8", newline="") as f:
+                          f.write(text)
+                      print("updated", path)
+          PY
+
+      # Commits the changes back to the same branch (skipped if nothing changed)
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"

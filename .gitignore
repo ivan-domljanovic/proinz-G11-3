@@ -89,3 +89,7 @@ out
 .DS_Store
 
 .idea
+
+frontend/dist/
+
+secret-*
