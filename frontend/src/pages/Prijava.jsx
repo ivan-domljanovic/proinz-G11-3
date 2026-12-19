@@ -4,6 +4,7 @@ import { API_URL } from "../config";
 export default function Prijava(){
     const [parametri] = useSearchParams();
     const greska = parametri.get("error");
+    const backendUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8080";
 
     return(
         <section className="stranica-prijave">
