@@ -110,7 +110,7 @@ export async function rezervirajTermin(podaci) {
 export async function izmijeniRezervaciju(id, podaci){
   await provjeriSesiju();
 
-  const odgovor=await fetch(`/api/rezervacije/${encodeURIComponent(id)}`, {
+  const odgovor=await fetch(`${API_URL}/api/rezervacije/${encodeURIComponent(id)}`, {
     method: "POST",
     credentials: "include",
     redirect: "manual",

@@ -29,20 +29,20 @@ export async function zahtjev(url, options ={}){
 
 
 export function dohvatiAdminKorisnika(signal) {
-    return zahtjev("/api/me", { signal });
+    return zahtjev(`${API_URL}/api/me`, { signal });
 }
 
 export function dohvatiPonuduZaUpravljanje(signal, samoMoji = false) {
-    return zahtjev(samoMoji ? "/api/izleti/moji" : "/api/izleti", { signal });
+    return zahtjev(samoMoji ? `${API_URL}/api/izleti/moji` : `${API_URL}/api/izleti`, { signal });
 }
 
 export function dohvatiIzletZaUpravljanje(id, signal) {
-    return zahtjev(`/api/izleti/${encodeURIComponent(id)}`, { signal });
+    return zahtjev(`${API_URL}/api/izleti/${encodeURIComponent(id)}`, { signal });
 }
 
 export function spremiIzlet(id,podaci){
     return zahtjev(
-        id == null ? "/api/izleti" : `/api/izleti/${id}`,{
+        id == null ? `${API_URL}/api/izleti` : `${API_URL}/api/izleti/${id}`,{
             method: "POST",
             headers: {
                 "Content-Type":"application/json"
@@ -69,19 +69,19 @@ export async function obrisiIzlet(id) {
     }
 
     try {
-        await zahtjev(`/api/izleti/${id}`, { method: "DELETE" });
+        await zahtjev(`${API_URL}/api/izleti/${id}`, { method: "DELETE" });
     } catch (error) {
         throw new Error(`Izlet nije obrisan. Obrisano termina: ${obrisano}. ${error.message}`);
     }
 }
 
 export function dohvatiTermineZaUpravljanje(izletId, signal) {
-    return zahtjev(`/api/izleti/${izletId}/termini`, { signal });
+    return zahtjev(`${API_URL}/api/izleti/${izletId}/termini`, { signal });
 }
 
 export function spremiTermin(id, podaci) {
     return zahtjev(
-        id == null ? "/api/termini" : `/api/termini/${id}`,
+        id == null ? `${API_URL}/api/termini` : `${API_URL}/api/termini/${id}`,
         {
             method: "POST",
             headers: {
@@ -94,35 +94,35 @@ export function spremiTermin(id, podaci) {
 
 export async function dohvatiVodice(signal, organizator = false) {
     if (organizator) {
-        const termini = await zahtjev("/api/termini", { signal });
+        const termini = await zahtjev(`${API_URL}/api/termini`, { signal });
         const jedinstveni = new Map(termini.flatMap(({ vodici }) =>
             (vodici ?? []).map(({ id, ime, prezime }) => [id, { id, naziv: `${ime} ${prezime}` }])
         ));
         return [...jedinstveni.values()];
     }
 
-    const korisnici = await zahtjev("/api/admin/korisnici", { signal });
+    const korisnici = await zahtjev(`${API_URL}/api/admin/korisnici`, { signal });
     return korisnici.filter(({ uloge }) => uloge.includes("VODIC"))
         .map(({ id, ime, prezime }) => ({ id, naziv: `${ime} ${prezime}` }));
 }
 
 export function obrisiTermin(id) {
-    return zahtjev(`/api/termini/${id}`, {
+    return zahtjev(`${API_URL}/api/termini/${id}`, {
         method: "DELETE",
     });
 }
 
 
 export function dohvatiAtrakcije(signal) {
-    return zahtjev("/api/atrakcije", { signal });
+    return zahtjev(`${API_URL}/api/atrakcije`, { signal });
 }
 
 export function dohvatiDodatneUsluge(signal) {
-    return zahtjev("/api/dodatne-usluge", { signal });
+    return zahtjev(`${API_URL}/api/dodatne-usluge`, { signal });
 }
 
 export function kreirajDodatnuUslugu(podaci) {
-    return zahtjev("/api/dodatne-usluge", {
+    return zahtjev(`${API_URL}/api/dodatne-usluge`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(podaci),

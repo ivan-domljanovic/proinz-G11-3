@@ -64,7 +64,7 @@ async function dohvatiStatistikuTerminaIRazdoblja(korisnik, organizator, vrsta, 
     const ponuda = await dohvatiPonuduZaUpravljanje(signal, true);
     const dostupniIzleti = organizator ? ponuda.filter((izlet) => izlet.organizatorId === korisnik.id) : ponuda;
     if (vrsta === "izleti" && !od && !doDatuma) {
-        return Promise.all(dostupniIzleti.map(({ id }) => zahtjev(`/api/statistika/izleti/${id}`, { signal })));
+        return Promise.all(dostupniIzleti.map(({ id }) => zahtjev(`${API_URL}/api/statistika/izleti/${id}`, { signal })));
     }
 
     const grupe = await Promise.all(dostupniIzleti.map(async (izlet) => {
@@ -74,7 +74,7 @@ async function dohvatiStatistikuTerminaIRazdoblja(korisnik, organizator, vrsta, 
             return datum && (!od || datum >= od) && (!doDatuma || datum <= doDatuma);
         });
         const redci = await Promise.all(odabrani.map(async (termin) => ({
-            ...await zahtjev(`/api/statistika/termini/${termin.id}`, { signal }),
+            ...await zahtjev(`${API_URL}/api/statistika/termini/${termin.id}`, { signal }),
             datumVrijeme: termin.datumVrijeme,
             kapacitet: termin.kapacitet,
         })));
@@ -131,7 +131,7 @@ export default function AdminStatistika({ organizator = false }) {
                 }
                 const redci = organizator || (prikaziDatume && (od || doDatuma))
                     ? await dohvatiStatistikuTerminaIRazdoblja(korisnik, organizator, vrsta, od, doDatuma, signal)
-                    : await zahtjev(`/api/statistika/${vrsta}`, { signal });
+                    : await zahtjev(`${API_URL}/api/statistika/${vrsta}`, { signal });
                 if (!signal.aborted) setRezultat({ vrsta, od, doDatuma, redci });
             } catch (error) {
                 if (!signal.aborted) setRezultat({ vrsta, od, doDatuma, greska: error.message });

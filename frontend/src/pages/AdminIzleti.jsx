@@ -262,7 +262,7 @@ export default function AdminIzleti({ organizator = false }) {
         zakljucano.current = true;
         setRadnjaUTijeku(true);
         try {
-            const tocka = await zahtjev("/api/atrakcije", {
+            const tocka = await zahtjev(`${API_URL}/api/atrakcije`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(podaci),
@@ -336,7 +336,7 @@ export default function AdminIzleti({ organizator = false }) {
 
         try {
             if (organizator) {
-                await zahtjev(`/api/izleti/${izlet.id}`, { method: "DELETE" });
+                await zahtjev(`${API_URL}/api/izleti/${izlet.id}`, { method: "DELETE" });
             } else {
                 await obrisiIzlet(izlet.id);
             }

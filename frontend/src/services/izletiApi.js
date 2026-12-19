@@ -63,7 +63,7 @@ export async function dohvatiIzlet(id, signal) {
 }
 
 export async function dohvatiRecenzijeIzleta(id, signal) {
-  const odgovor=await fetch(`/api/izleti/${encodeURIComponent(id)}/recenzije`,{signal});
+  const odgovor=await fetch(`${API_URL}/api/izleti/${encodeURIComponent(id)}/recenzije`,{signal});
 
   if (odgovor.status===404) {
     throw new Error("Traženi izlet ne postoji.");

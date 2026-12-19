@@ -2,12 +2,12 @@ import { zahtjev } from "./adminIzletiApi.js";
 
 //popis svih resursa
 export function dohvatiResurse(signal) {
-    return zahtjev("/api/resursi", { signal });
+    return zahtjev(`${API_URL}/api/resursi`, { signal });
 }
 
 //dodaj novi resurs 
 export function dodajResurs(podaci) {
-    return zahtjev("/api/resursi", {
+    return zahtjev(`${API_URL}/api/resursi`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(podaci),
@@ -16,7 +16,7 @@ export function dodajResurs(podaci) {
 
 //mijenjanje postojeceg resursa
 export function izmijeniResurs(id, podaci) {
-    return zahtjev(`/api/resursi/${encodeURIComponent(id)}`, {
+    return zahtjev(`${API_URL}/api/resursi/${encodeURIComponent(id)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(podaci),
@@ -25,5 +25,5 @@ export function izmijeniResurs(id, podaci) {
 
 //brisanje resursa
 export function obrisiResurs(id) {
-    return zahtjev(`/api/resursi/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return zahtjev(`${API_URL}/api/resursi/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

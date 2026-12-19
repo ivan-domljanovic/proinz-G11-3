@@ -8,7 +8,7 @@ export default function ResursiTermina({ terminId }) {
     const [spremanje, setSpremanje] = useState(false);
     const [resursId, setResursId] = useState("");
     const [kolicina, setKolicina] = useState("1");
-    const putanja = `/api/termini/${terminId}/resursi`;
+    const putanja = `${API_URL}/api/termini/${terminId}/resursi`;
     const dodjela = podaci?.dodjele.find((resurs) => String(resurs.resursId) === resursId);
 
     useEffect(() => {
