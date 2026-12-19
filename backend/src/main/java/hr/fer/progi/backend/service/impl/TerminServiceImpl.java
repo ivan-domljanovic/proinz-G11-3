@@ -1,6 +1,7 @@
 package hr.fer.progi.backend.service.impl;
 
 import hr.fer.progi.backend.dto.request.*;
+import hr.fer.progi.backend.dto.response.TerminStatistikaResponse;
 import hr.fer.progi.backend.enums.Uloga;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.exception.ResursAlreadyAllocatedException;
@@ -8,6 +9,7 @@ import hr.fer.progi.backend.model.Korisnik;
 import hr.fer.progi.backend.model.Resurs;
 import hr.fer.progi.backend.model.Termin;
 import hr.fer.progi.backend.model.TerminResurs;
+import hr.fer.progi.backend.repository.KorisnikRepository;
 import hr.fer.progi.backend.repository.TerminRepository;
 import hr.fer.progi.backend.repository.TerminResursRepository;
 import hr.fer.progi.backend.service.IzletService;
@@ -30,6 +32,7 @@ public class TerminServiceImpl implements TerminService {
     private final IzletService izletService;
     private final ResursService resursService;
     private final KorisnikService korisnikService;
+    private final KorisnikRepository korisnikRepository;
 
     @Override
     public Integer dohvatiBrojSlobodnihMjesta(Termin termin) {
@@ -38,47 +41,52 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     public Termin getTermin(Long id) {
-        return terminRepository.findById(id).orElseThrow(
+        return terminRepository.findByIdAndObrisanFalse(id).orElseThrow(
                 () -> new ResourceNotFoundException("Termin s tim id ne postoji"));
     }
 
     @Override
-    public List<Termin> dohvatiSveTermine() {
-        return terminRepository.findAll();
+    public Termin dohvatiTerminZaUpravljanje(Long id, Long korisnikId) {
+        var termin = getTermin(id);
+        izletService.provjeriOrganizatora(termin.getIzlet(), korisnikId);
+        return termin;
+    }
+
+    private Termin getTerminForUpdate(Long id, Long korisnikId) {
+        var termin = terminRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
+        izletService.provjeriOrganizatora(termin.getIzlet(), korisnikId);
+        return termin;
+    }
+
+    @Override
+    public List<Termin> dohvatiSveTermine(Long korisnikId) {
+        var korisnik = korisnikService.getKorisnik(korisnikId);
+        return korisnik.getUloge().contains(Uloga.ADMINISTRATOR)
+                ? terminRepository.findAllByObrisanFalse()
+                : terminRepository.findAllByIzlet_Organizator_IdAndObrisanFalse(korisnikId);
     }
 
     @Override
     @Transactional
-    public Termin kreirajTermin(TerminCreateRequest request) {
-        var izlet = izletService.getIzlet(request.izletId());
+    public Termin kreirajTermin(TerminCreateRequest request, Long korisnikId) {
+        var izlet = izletService.getIzletForUpdate(request.izletId(), korisnikId);
 
-        Set<Korisnik> vodici = null;
-        if (!request.vodici().isEmpty()) {
-            var ids = new HashSet<>(request.vodici());
-            vodici = korisnikService.dohvatiSveKorisnikePoId(ids);
-            if (vodici.size() != ids.size())
-                throw new ResourceNotFoundException("Jedan ili vise vodica ne postoji");
-
-            if (!jesuSviVodici(List.copyOf(vodici))) {
-                throw new IllegalArgumentException("Jedan ili vise korisnika nisu vodici");
-            }
-        }
+        var vodici = provjeriDodjeluVodica(request.vodici(), request.potrebanBrojVodica(),
+                null, request.datumVrijeme(), request.trajanjeMinuta());
 
         var termin = new Termin(request.datumVrijeme(), request.kapacitet(),
                 request.mjestoPolaska(), request.cijena(), request.potrebanBrojVodica(),
                 request.trajanjeMinuta(), izlet);
-
-        if (vodici != null)
-            termin.setVodici(vodici);
+        termin.setVodici(new HashSet<>(vodici));
 
         return terminRepository.save(termin);
     }
 
     @Override
     @Transactional
-    public Termin azurirajTermin(Long id, TerminUpdateRequest request) {
-        var termin = terminRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
+    public Termin azurirajTermin(Long id, TerminUpdateRequest request, Long korisnikId) {
+        var termin = getTerminForUpdate(id, korisnikId);
 
         int zauzetaMjesta = termin.getKapacitet() - dohvatiBrojSlobodnihMjesta(termin);
         if (request.kapacitet() < zauzetaMjesta) {
@@ -86,6 +94,12 @@ public class TerminServiceImpl implements TerminService {
                     "Kapacitet ne može biti manji od broja zauzetih mjesta"
             );
         }
+
+        var ids = request.vodici() == null
+                ? termin.getVodici().stream().map(Korisnik::getId).toList()
+                : request.vodici();
+        var vodici = provjeriDodjeluVodica(ids, request.potrebanBrojVodica(),
+                id, request.datumVrijeme(), request.trajanjeMinuta());
 
         termin.setCijena(request.cijena());
         termin.setDatumVrijeme(request.datumVrijeme());
@@ -95,70 +109,54 @@ public class TerminServiceImpl implements TerminService {
         termin.setPotrebanBrojVodica(request.potrebanBrojVodica());
 
         if (request.vodici() != null) {
-            var ids = new HashSet<>(request.vodici());
-
-            var korisnici =
-                    korisnikService.dohvatiSveKorisnikePoId(ids);
-            if (korisnici.size() != ids.size())
-                throw new ResourceNotFoundException("Jedan ili vise vodica ne postoji");
-
-            if (!jesuSviVodici(korisnici))
-                throw new IllegalArgumentException("Jedan ili vise korisnika nisu vodici");
-
-            termin.setVodici(new HashSet<>(korisnici));
+            termin.setVodici(new HashSet<>(vodici));
         }
 
-        return termin;
-    }
-
-    @Override
-    @Transactional
-    public void obrisiTermin(Long id) {
-        if (!terminRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Termin s tim id ne postoji");
-        }
-        terminRepository.deleteById(id);
-    }
-
-    @Override
-    @Transactional
-    public Termin postaviVodice(Long id, TerminSetVodiciRequest request) {
-        if (request.vodici() == null)
-            throw new IllegalArgumentException("Nema polja za vodice");
-
-        var termin = getTermin(id);
-
-        var ids = new HashSet<>(request.vodici());
-
-        if (ids.size() > termin.getPotrebanBrojVodica()) {
-            throw new IllegalArgumentException(
-                    "Broj dodijeljenih vodiča ne može biti veći od potrebnog broja"
+        for (var dodjela : termin.getResursi()) {
+            provjeriRaspolozivostResursa(
+                    termin,
+                    dodjela.getResurs(),
+                    dodjela.getKolicina()
             );
         }
 
-        var korisnici = korisnikService.dohvatiSveKorisnikePoId(ids);
+        return termin;
+    }
 
-        if (korisnici.size() != ids.size()) {
-            throw new ResourceNotFoundException("Jedan ili vise vodica ne postoji");
-        }
-        if (!jesuSviVodici(korisnici))
-            throw new IllegalArgumentException("Jedan ili vise korisnika nisu vodici");
+    @Override
+    @Transactional
+    public void obrisiTermin(Long id, Long korisnikId) {
+        var termin = getTerminForUpdate(id, korisnikId);
 
-        termin.setVodici(new HashSet<>(korisnici));
+        termin.obrisi();
+    }
+
+    @Override
+    @Transactional
+    public Termin postaviVodice(Long id, TerminSetVodiciRequest request, Long korisnikId) {
+        if (request.vodici() == null)
+            throw new IllegalArgumentException("Nema polja za vodice");
+
+        var termin = getTerminForUpdate(id, korisnikId);
+        var vodici = provjeriDodjeluVodica(request.vodici(), termin.getPotrebanBrojVodica(),
+                id, termin.getDatumVrijeme(), termin.getTrajanjeMinuta());
+        termin.setVodici(new HashSet<>(vodici));
 
         return termin;
     }
 
     @Override
-    public List<TerminResurs> dohvatiSveResurseTermina(Long id) {
-        var termin = getTermin(id);
+    public List<TerminResurs> dohvatiSveResurseTermina(Long id, Long korisnikId) {
+        var termin = dohvatiTerminZaUpravljanje(id, korisnikId);
 
         return terminResursRepository.findAllByTermin_Id(termin.getId());
     }
 
     @Override
     @Transactional
-    public void makniResursTerminu(Long terminId, Long resursId) {
+    public void makniResursTerminu(Long terminId, Long resursId, Long korisnikId) {
+        getTerminForUpdate(terminId, korisnikId);
+
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)
                 .orElseThrow(
@@ -168,13 +166,10 @@ public class TerminServiceImpl implements TerminService {
 
     @Override
     @Transactional
-    public TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request) {
+    public TerminResurs dodijeliResursTerminu(Long id, TerminResursSetRequest request, Long korisnikId) {
         Long resursId = request.resursId();
-        if (!terminRepository.existsById(id))
-            throw new ResourceNotFoundException("Termin s tim id ne postoji");
-
+        var termin = getTerminForUpdate(id, korisnikId);
         var resurs = resursService.getResurs(resursId);
-        var termin = terminRepository.getReferenceById(id);
 
         if (terminResursRepository
                 .findByTermin_IdAndResurs_Id(id, resursId)
@@ -194,7 +189,8 @@ public class TerminServiceImpl implements TerminService {
     public TerminResurs azurirajKolicinuResursaTerminu(
             Long terminId,
             Long resursId,
-            TerminResursUpdateRequest request) {
+            TerminResursUpdateRequest request, Long korisnikId) {
+        getTerminForUpdate(terminId, korisnikId);
 
         var terminResurs = terminResursRepository
                 .findByTermin_IdAndResurs_Id(terminId, resursId)
@@ -215,8 +211,38 @@ public class TerminServiceImpl implements TerminService {
         return terminResurs;
     }
 
-    private boolean jesuSviVodici(Collection<Korisnik> korisnici) {
-        return korisnici.stream().allMatch(vodic -> vodic.getUloge().contains(Uloga.VODIC));
+    private Set<Korisnik> provjeriDodjeluVodica(
+            List<Long> vodicIds, int potrebanBroj, Long terminId, LocalDateTime pocetak,
+            int trajanjeMinuta) {
+        var ids = new HashSet<>(vodicIds);
+        if (ids.size() > potrebanBroj) {
+            throw new IllegalArgumentException(
+                    "Broj dodijeljenih vodiča ne može biti veći od potrebnog broja");
+        }
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+
+        // Zaključavanje vodiča sprječava istodobnu dodjelu preklapajućim terminima.
+        var vodici = korisnikRepository.findVodiciForUpdate(ids);
+        if (vodici.size() != ids.size()) {
+            throw new ResourceNotFoundException("Jedan ili više vodiča ne postoji");
+        }
+        if (vodici.stream().anyMatch(vodic -> !vodic.getUloge().contains(Uloga.VODIC))) {
+            throw new IllegalArgumentException("Jedan ili više korisnika nisu vodiči");
+        }
+
+        if (trajanjeMinuta > 0) {
+            var kraj = pocetak.plusMinutes(trajanjeMinuta);
+            var drugiTermini = terminRepository.pronadiTermineVodicaPrijeKraja(ids, terminId, kraj);
+            if (drugiTermini.stream().anyMatch(drugi ->
+                    drugi.getDatumVrijeme().plusMinutes(drugi.getTrajanjeMinuta()).isAfter(
+                            pocetak))) {
+                throw new IllegalArgumentException(
+                        "Najmanje jedan odabrani vodič već je dodijeljen terminu koji se vremenski preklapa");
+            }
+        }
+        return vodici;
     }
 
     private void provjeriRaspolozivostResursa(Termin termin, Resurs resurs, int kolicina) {
@@ -234,6 +260,7 @@ public class TerminServiceImpl implements TerminService {
 
         for (var dodjela : dodjele) {
             var drugi = dodjela.getTermin();
+            if (drugi.isObrisan()) continue;
             var drugiPocetak = drugi.getDatumVrijeme();
             var drugiKraj = drugiPocetak.plusMinutes(drugi.getTrajanjeMinuta());
 
@@ -255,5 +282,18 @@ public class TerminServiceImpl implements TerminService {
                 );
             }
         }
+    }
+
+    @Override
+    public TerminStatistikaResponse dohvatiStatistikuTermina(Long id) {
+        var termin = terminRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Termin s tim id ne postoji"));
+        return terminRepository.dohvatiStatistikuTermina(termin);
+    }
+
+    @Override
+    public List<TerminStatistikaResponse> dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno() {
+        return terminRepository.dohvatiStatistikuSvihTerminaSortiranoPoPopularnostiSilazno();
     }
 }

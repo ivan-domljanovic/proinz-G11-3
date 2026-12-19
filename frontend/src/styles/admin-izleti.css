@@ -1,0 +1,408 @@
+.admin-izleti {
+  padding-block: 48px 72px;
+}
+
+.admin-izleti h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.admin-popis {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.admin-obrazac {
+  margin-block: 24px;
+}
+
+.admin-obrazac fieldset {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-obrazac label,
+.admin-dohvat label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-obrazac input,
+.admin-obrazac textarea,
+.admin-obrazac select,
+.admin-dohvat input {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid #d5dfcf;
+  border-radius: 10px;
+  background: #f6f7f2;
+  color: #203b32;
+  font: inherit;
+}
+
+.admin-obrazac textarea {
+  resize: vertical;
+}
+
+.admin-akcije,
+.admin-dohvat {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-dohvat {
+  align-items: flex-end;
+  margin-block: 24px;
+}
+
+.admin-akcije {
+  margin-top: 18px;
+}
+
+.admin-gumb,
+.admin-obrisi {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #203b32;
+  border-radius: 10px;
+  background: #203b32;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-gumb:hover {
+  background: #355747;
+}
+
+.admin-obrisi {
+  border-color: #e7b7a9;
+  background: #fff;
+  color: #a44629;
+}
+
+.admin-obrisi:hover {
+  background: #fceee8;
+}
+
+.admin-izleti button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.admin-pregledaj {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.admin-upravljanje-terminima {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid #d5dfcf;
+}
+
+.admin-termini {
+  margin-top: 24px;
+}
+
+.admin-termini .admin-akcije h3 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.admin-termini h4 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+.admin-zaglavlje {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-zaglavlje .admin-akcije,
+.admin-termini > header {
+  margin-top: 0;
+}
+
+.admin-termini > header h2 {
+  margin: 0 auto 0 0;
+}
+
+.admin-obrazac fieldset.admin-odabir {
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d5dfcf;
+  border-radius: 10px;
+}
+
+.admin-odabir legend {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+.admin-unos-stavke {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.admin-unos-stavke button {
+  min-height: 44px;
+}
+
+.admin-prijedlozi,
+.admin-povezane-stavke {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-povezane-stavke li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f6f7f2;
+}
+
+.admin-odabir p,
+.admin-odabir .admin-akcije {
+  margin: 0;
+}
+
+@media (min-width: 700px) {
+  .admin-obrazac fieldset.admin-polja {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-polja > :is(.admin-siroko-polje, .admin-odabir, .admin-akcije) {
+    grid-column: 1 / -1;
+  }
+}
+
+
+.admin-obrazac .admin-polja > label {
+  align-self: start;
+  align-content: start;
+}
+
+
+.admin-termini .admin-polja > label > input {
+  box-sizing: border-box;
+  height: 48px;
+}
+
+
+.admin-termini .admin-polja > label > input.admin-zakljucano-polje {
+  border-color: #b42318;
+  box-shadow: 0 0 0 1px #b42318;
+  background: #fff5f4;
+  cursor: not-allowed;
+}
+
+:is(.admin-termini, .admin-izleti) .kartica.admin-termin-upozorenje {
+  border-color: #c58a00;
+  box-shadow: 0 0 0 1px #c58a00;
+}
+
+.admin-termin-upozorenje-tekst {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff3cc;
+  color: #694900;
+}
+
+.admin-termini .admin-polja input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.admin-termini .admin-greska-polja {
+  color: #b42318;
+}
+
+.admin-termini .admin-polja input.admin-prazan-broj-vodica {
+  border-color: #c58a00;
+  box-shadow: 0 0 0 1px #c58a00;
+}
+
+.kontejner:has(> .admin-statistika) {
+  width: min(1440px, calc(100% - 48px));
+}
+
+.admin-izleti-zaglavlje-gumbi {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-izleti-zaglavlje-gumbi {
+  align-items: center;
+}
+
+.admin-izleti .administracija-poveznica,
+.admin-izleti .administracija-poveznica:hover {
+  text-decoration: none;
+}
+
+.statistika-zaglavlje {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.statistika-zaglavlje :is(h1, p) {
+  margin: 0;
+}
+
+.statistika-red-alata {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.statistika-alati {
+  box-sizing: border-box;
+  flex: 0 1 420px;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e0e5dc;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.statistika-red-alata .statistika-povratak {
+  margin-inline-start: auto;
+}
+
+.statistika-alati label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  max-width: 260px;
+  font-weight: 600;
+}
+
+.statistika-alati :is(select, input[type="date"]) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d5dfcf;
+  border-radius: 8px;
+  background: #fff;
+  color: #203b32;
+  font: inherit;
+}
+
+.tablica-statistike table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.tablica-statistike :is(th, td) {
+  padding: 14px 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tablica-statistike th {
+  background: #eaf0e7;
+  color: #355749;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.tablica-statistike th:first-child {
+  width: 22%;
+  border-top-left-radius: 12px;
+}
+
+.tablica-statistike th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.tablica-statistike td {
+  border-bottom: 1px solid #e0e5dc;
+  background: #fff;
+}
+
+.tablica-statistike td:first-child {
+  font-weight: 600;
+}
+
+.statistika-oznaka {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .tablica-statistike tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .tablica-statistike thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tablica-statistike tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #fff;
+    border: 1px solid #e0e5dc;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .tablica-statistike tbody td {
+    border: 0;
+    padding: 8px 12px;
+  }
+
+  .tablica-statistike tbody td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tablica-statistike td:not(:first-child) .statistika-oznaka {
+    display: block;
+    color: #647268;
+    font-size: 0.8rem;
+  }
+}
+
+.admin-karta-tocke {
+  height: 280px;
+  min-width: 0;
+  border-radius: 8px;
+  isolation: isolate;
+}

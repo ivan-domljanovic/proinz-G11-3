@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface RecenzijaIzletaService {
 
+    public List<RecenzijaIzleta> dohvatiMojeRecenzije(Long korisnikId);
+
     RecenzijaIzleta getRecenzija(Long id);
 
     List<RecenzijaIzleta> dohvatiSveRecenzijeIzleta(Long izletId);

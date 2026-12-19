@@ -9,5 +9,7 @@ import org.mapstruct.Mapping;
 public interface RecenzijaIzletaMapper {
 
     @Mapping(target = "autor", source = "rezervacija.korisnik")
+    @Mapping(target = "izletId", source = "rezervacija.termin.izlet.id")
+    @Mapping(target = "nazivIzleta", source = "rezervacija.termin.izlet.naziv")
     RecenzijaIzletaResponse toResponse(RecenzijaIzleta recenzija);
 }

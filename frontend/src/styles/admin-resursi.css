@@ -1,0 +1,59 @@
+.tablica-korisnika.tablica-resursa td:nth-child(2) {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablica-korisnika.tablica-resursa .stupac-spremi {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.tablica-korisnika.tablica-resursa .stupac-spremi button {
+  display: inline-block;
+  width: auto;
+}
+
+.tablica-korisnika.tablica-resursa .stupac-spremi button + button {
+  margin-left: 8px;
+}
+
+.tablica-korisnika.tablica-resursa input {
+  width: 100%;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.tablica-korisnika.tablica-resursa input[type="number"] {
+  max-width: 100px;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-sporedni {
+  padding: 8px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-sporedni:hover:not(:disabled) {
+  background: #f2f4f7;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-sporedni:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-obrisi {
+  color: #b42318;
+  border-color: #fda29b;
+}
+
+.tablica-korisnika.tablica-resursa .gumb-obrisi:hover:not(:disabled) {
+  background: #fef3f2;
+}

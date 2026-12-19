@@ -1,0 +1,64 @@
+.zaglavlje {
+  background: #fff;
+  border-bottom: 1px solid #e2e7de;
+}
+
+.navigacija {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 84px;
+}
+
+.logo {
+  color: #203b32;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+}
+
+.logo span {
+  color: #b46b32;
+}
+
+.opis-aplikacije {
+  color: #647268;
+  font-size: 0.9rem;
+}
+
+.glavni-izbornik {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+}
+
+.glavni-izbornik a {
+  color: #203b32;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.glavni-izbornik a:hover {
+  color: #b46b32;
+}
+
+.prijavljeni-korisnik { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.korisnik-avatar { width: 40px; height: 40px; flex-shrink: 0; border: 1px solid #dce2d8; border-radius: 50%; object-fit: cover; }
+.korisnik-inicijal { display: grid; place-items: center; background: #edf3e9; color: #203b32; font-weight: 700; }
+.korisnik-ime { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.korisnik-ucitavanje { color: #647268; font-size: 0.8rem; }
+
+.gumb-prijava {
+  padding: 10px 20px;
+  color: #fff;
+  background: #203b32;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gumb-prijava:hover {
+  background: #2f5446;
+}

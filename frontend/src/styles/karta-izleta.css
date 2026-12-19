@@ -1,0 +1,304 @@
+.karta-izleta {
+  display: grid;
+  gap: 12px;
+}
+
+.karta-izleta > .odabir-prikaza {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+
+.karta-izleta-prazna {
+  margin: 0;
+  color: #52645b;
+}
+
+.karta-izleta-prikaz {
+  --visina-karte: clamp(280px, 55vh, 480px);
+  container-type: inline-size;
+  height: var(--visina-karte);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #dce2d8;
+  border-radius: 16px;
+}
+
+.oznaka-izleta {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #203b32;
+  box-shadow: 0 0 0 2px #203b32, 0 2px 6px #203b3266;
+}
+
+.oznaka-izleta-rezervirana {
+  display: grid;
+  place-items: center;
+  background: #efd37c;
+  box-shadow: 0 0 0 2px #73551b, 0 2px 6px #203b3266;
+  color: #3d2c0f;
+  font: 700 14px/1 system-ui, sans-serif;
+}
+
+.oznaka-izleta-rezervirana::after {
+  content: "✓";
+}
+
+.oznaka-korisnika {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #176bc0;
+  box-shadow: 0 0 0 2px #176bc0;
+}
+
+.oznaka-atrakcije {
+  display: grid;
+  place-content: center;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  background: #975023;
+  box-shadow: 0 0 0 2px #703913;
+  color: #fff;
+}
+
+.oznaka-atrakcije::before {
+  content: "";
+  width: 14px;
+  height: 5px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 80%, 100% 100%, 0 100%, 0 80%);
+}
+
+.oznaka-atrakcije::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  margin: 1px auto 0;
+  border-bottom: 2px solid currentColor;
+  background: repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 5px);
+}
+
+.karta-atrakcije-prozor {
+  color: #203b32;
+  overflow-wrap: anywhere;
+}
+
+.karta-atrakcije-prozor p {
+  margin: 4px 0 0;
+}
+
+.karta-atrakcije-prozor section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dce2d8;
+}
+
+.karta-izleta-lokacija {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.karta-izleta-lokacija button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #dce2d8;
+  border-radius: 8px;
+  background: #fff;
+  color: #203b32;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.karta-izleta-lokacija button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.karta-izleta-pracenje {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 36px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.karta-izleta-pracenje input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #203b32;
+}
+
+.karta-izleta-obavijesti:empty {
+  position: absolute;
+}
+
+.karta-izleta-obavijesti p {
+  margin: 0;
+}
+
+.karta-izleta-obavijest {
+  position: fixed;
+  z-index: 90;
+  inset: calc(env(safe-area-inset-top, 0px) + 12px) 12px auto;
+  max-width: 380px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid #dce2d8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 24px #203b3226;
+  color: #203b32;
+  overflow-wrap: anywhere;
+  animation: karta-obavijest-ulaz 220ms ease-out;
+}
+
+.karta-izleta-obavijest .oznaka-atrakcije {
+  width: 26px;
+  height: 26px;
+}
+
+.karta-izleta-obavijest p {
+  color: #52645b;
+  font-size: 0.875rem;
+}
+
+.karta-izleta-obavijest button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.karta-izleta-obavijest button:hover {
+  background: #edf2eb;
+}
+
+@keyframes karta-obavijest-ulaz {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karta-izleta-obavijest {
+    animation: none;
+  }
+}
+
+.karta-izleta-odabir {
+  padding: 14px 18px;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.karta-izleta-odabir p {
+  margin: 0;
+}
+
+.karta-izleta-odabir ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.karta-izleta-odabir p + ul {
+  margin-top: 6px;
+}
+
+.leaflet-tooltip.karta-izleta-prozor {
+  padding: 0;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  color: #203b32;
+  font: inherit;
+  white-space: normal;
+}
+
+.karta-izleta-kartice {
+  width: max-content;
+  max-width: min(250px, calc(100cqw - 24px));
+  max-height: calc(var(--visina-karte) - 48px);
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karta-izleta-kartice li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.karta-izleta-kartice li + li {
+  border-top: 1px solid #dce2d8;
+}
+
+.karta-izleta-kartice strong {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.karta-izleta-atrakcija {
+  padding: 2px 8px;
+  border: 1px solid #e1c4ad;
+  border-radius: 8px;
+  background: #f9eee5;
+  color: #703913;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.karta-izleta-atrakcija:hover {
+  background: #f0dfd1;
+}
+
+.karta-izleta-udaljenost {
+  color: #52645b;
+  font-size: 0.875rem;
+}
+
+.karta-izleta-rezervirano {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f8edc4;
+  color: #594013;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.karta-izleta-kartice a {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #203b32;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.karta-izleta-kartice a:hover {
+  background: #355747;
+}
+

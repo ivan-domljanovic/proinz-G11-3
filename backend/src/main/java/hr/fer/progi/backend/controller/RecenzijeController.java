@@ -15,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api")
@@ -24,6 +26,24 @@ public class RecenzijeController {
     private final RecenzijaVodicaMapper recenzijaVodicaMapper;
     private final RecenzijaIzletaMapper recenzijaIzletaMapper;
     private final RecenzijaIzletaService recenzijaIzletaService;
+
+    @GetMapping("/recenzije-vodica/moje")
+    public ResponseEntity<List<RecenzijaVodicaResponse>> mojeRecenzijeVodica(
+            @AuthenticationPrincipal AppOidcUser appOidcUser) {
+
+        var data = recenzijaVodicaService.dohvatiMojeRecenzije(appOidcUser.getUserId());
+
+        return ResponseEntity.ok(data.stream().map(recenzijaVodicaMapper::toResponse).toList());
+    }
+
+    @GetMapping("/recenzije-izleta/moje")
+    public ResponseEntity<List<RecenzijaIzletaResponse>> mojeRecenzijeIzleta(
+            @AuthenticationPrincipal AppOidcUser appOidcUser) {
+
+        var data = recenzijaIzletaService.dohvatiMojeRecenzije(appOidcUser.getUserId());
+
+        return ResponseEntity.ok(data.stream().map(recenzijaIzletaMapper::toResponse).toList());
+    }
 
     @PostMapping("/recenzije-vodica/{id}")
     public ResponseEntity<RecenzijaVodicaResponse> azuriraj(@PathVariable Long id,

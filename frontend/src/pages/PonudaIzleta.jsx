@@ -1,8 +1,10 @@
 
 import useIzleti from "../hooks/useIzleti.js";
 import KarticaIzleta from "../components/KarticaIzleta";
-import {Link} from "react-router";
-import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { lazy, Suspense, useMemo, useState } from "react";
+
+const KartaIzleta = lazy(() => import("../components/KartaIzleta.jsx"));
 
 const pocetniFilteri={
     lokacija:"",
@@ -51,6 +53,8 @@ export default function PonudaIzleta(){
     const greska=paket.greska;
 
     const [pretraga, setPretragu]=useState("");
+    const [parametri, setParametre] = useSearchParams();
+    const prikaz = parametri.get("prikaz") === "karta" ? "karta" : "popis";
 
     const [prozorZaFiltre, setProzorZaFiltre]=useState(false); //kada pritisnem ostali filtri da se otvori i namjeste ostali filtri
     const brojAktivnihFiltera=Object.values(filteri).filter((v)=>v!="").length; 
@@ -60,11 +64,20 @@ export default function PonudaIzleta(){
         setPrivremeniFilteri({ ...privremeniFilteri, [kljuc]: vrijednost });
     }
 
+    function setPrikaz(noviPrikaz) {
+        if (prikaz === noviPrikaz) return;
 
-    //sada su rez!=izleti    
-    const rezultati=izleti.filter((i)=>( 
-        i.naziv.toLowerCase().includes(pretraga.toLowerCase())
-    )); 
+        const noviParametri = new URLSearchParams(parametri);
+        if (noviPrikaz === "karta") noviParametri.set("prikaz", "karta");
+        else noviParametri.delete("prikaz");
+        setParametre(noviParametri, { replace: true });
+    }
+
+
+    const rezultati = useMemo(() => {
+        const tekst = pretraga.toLowerCase();
+        return izleti.filter((izlet) => izlet.naziv.toLowerCase().includes(tekst));
+    }, [izleti, pretraga]);
 
     return (
         <>
@@ -121,9 +134,19 @@ export default function PonudaIzleta(){
                     <p className="nadnaslov">ISTRAŽITE PONUDU</p>
                     <h2 id="naslov-ponude">Naši izleti</h2>
                 </div>
-                <span className="brojac" role="status">
-                Pronađeno: {rezultati.length} / {izleti.length}
-              </span>
+                <div className="kontrole-ponude">
+                    <span className="brojac" role="status">
+                        Pronađeno: {rezultati.length} / {izleti.length}
+                    </span>
+                    <div className="odabir-prikaza" role="group" aria-label="Prikaz izleta">
+                        <button type="button" aria-pressed={prikaz === "popis"} onClick={() => setPrikaz("popis")}>
+                            Popis
+                        </button>
+                        <button type="button" aria-pressed={prikaz === "karta"} onClick={() => setPrikaz("karta")}>
+                            Karta
+                        </button>
+                    </div>
+                </div>
             </div>
 
         {ucitavanje ? (<p className="poruka">Učitavanje izleta...</p>) : 
@@ -138,7 +161,12 @@ export default function PonudaIzleta(){
                     {izleti.length > 0 && (
                         <p>Promijeni kriterije ili očisti filtere.</p>
                     )}
-                </div>) : 
+                </div>) :
+        prikaz === "karta" ? (
+            <Suspense fallback={<p className="poruka" role="status">Učitavanje karte...</p>}>
+                <KartaIzleta izleti={rezultati} />
+            </Suspense>
+        ) :
                 (
                 <div className="popis-izleta">
                     {rezultati.map((izlet) => (

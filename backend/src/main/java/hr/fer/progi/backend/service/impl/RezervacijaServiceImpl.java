@@ -5,6 +5,7 @@ import hr.fer.progi.backend.enums.Status;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.model.DodatnaUsluga;
 import hr.fer.progi.backend.model.Rezervacija;
+import hr.fer.progi.backend.model.Termin;
 import hr.fer.progi.backend.repository.RezervacijaRepository;
 import hr.fer.progi.backend.repository.TerminRepository;
 import hr.fer.progi.backend.service.*;
@@ -26,6 +27,29 @@ public class RezervacijaServiceImpl implements RezervacijaService {
     private final MailService mailService;
     private final TerminRepository terminRepository;
 
+    private List<DodatnaUsluga> dohvatiDodatneUsluge(
+            Termin termin, List<Long> dodatneUslugeId) {
+
+        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
+
+        for (Long id : dodatneUslugeId) {
+            var usluga = dodatnaUslugaService.getDodatnaUsluga(id);
+
+            boolean pripadaIzletu = termin.getIzlet().getDodatneUsluge()
+                    .stream()
+                    .anyMatch(u -> u.getId().equals(id));
+
+            if (!pripadaIzletu) {
+                throw new IllegalArgumentException(
+                        "Dodatna usluga ne pripada izletu odabranog termina");
+            }
+
+            dodatneUsluge.add(usluga);
+        }
+
+        return dodatneUsluge;
+    }
+
     @Override
     @Transactional
     public Rezervacija rezerviraj(RezervacijaRequest request, Long korisnikId) {
@@ -34,21 +58,7 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         var termin = terminRepository.findByIdForUpdate(request.terminId())
                 .orElseThrow(() -> new ResourceNotFoundException("Termin s tim id ne postoji"));
 
-        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
-        for (Long dodatnaUslugaId : request.dodatneUslugeId()) {
-            var usluga = dodatnaUslugaService.getDodatnaUsluga(dodatnaUslugaId);
-
-            boolean pripadaIzletu = termin.getIzlet().getDodatneUsluge().stream()
-                    .anyMatch(u -> u.getId().equals(usluga.getId()));
-
-            if (!pripadaIzletu) {
-                throw new IllegalArgumentException(
-                        "Dodatna usluga ne pripada izletu odabranog termina"
-                );
-            }
-
-            dodatneUsluge.add(usluga);
-        }
+        var dodatneUsluge = dohvatiDodatneUsluge(termin, request.dodatneUslugeId());
         if (termin.getDatumVrijeme().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Termin je već prošao");
         }
@@ -67,13 +77,10 @@ public class RezervacijaServiceImpl implements RezervacijaService {
     @Override
     @Transactional
     public Rezervacija azurirajRezervaciju(Long id, RezervacijaRequest request, Long korisnikId) {
-        var trenutnaRezervacija = getRezervacija(id);
-        var korisnik = korisnikService.getKorisnik(korisnikId);
-        var termin = terminService.getTermin(request.terminId());
-        if (!trenutnaRezervacija.getKorisnik().equals(korisnik)) {
-            throw new IllegalArgumentException("Rezervacija ne pripada korisniku");
-        }
-        if (!trenutnaRezervacija.getTermin().equals(termin)) {
+        var termin = zakljucajTerminRezervacije(id);
+        var trenutnaRezervacija = dohvatiRezervaciju(id, korisnikId);
+        provjeriAktivanTermin(termin);
+        if (!termin.getId().equals(request.terminId())) {
             throw new IllegalArgumentException("Ne možete mijenjati termin rezervacije");
         }
         if (trenutnaRezervacija.getStatus().equals(
@@ -83,10 +90,7 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         }
         var noviBrojPotrebnihMjesta = trenutnaRezervacija.getStatus().equals(
                 Status.POTVRDENO) ? request.brojMjesta() - trenutnaRezervacija.getBrojMjesta() : request.brojMjesta();
-        var dodatneUsluge = new ArrayList<DodatnaUsluga>();
-        for (Long dodatnaUslugaId : request.dodatneUslugeId()) {
-            dodatneUsluge.add(dodatnaUslugaService.getDodatnaUsluga(dodatnaUslugaId));
-        }
+        var dodatneUsluge = dohvatiDodatneUsluge(termin, request.dodatneUslugeId());
         var brojSlobodnihMjesta = terminService.dohvatiBrojSlobodnihMjesta(termin);
         trenutnaRezervacija.setBrojMjesta(request.brojMjesta());
         trenutnaRezervacija.setDodatneUsluge(dodatneUsluge);
@@ -102,19 +106,52 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         return trenutnaRezervacija;
     }
 
+    private Termin zakljucajTerminRezervacije(Long id) {
+        return terminRepository.findByRezervacijaIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Rezervacija ne postoji"));
+    }
+
+    private void provjeriAktivanTermin(Termin termin) {
+        if (termin.isObrisan() || !termin.getDatumVrijeme().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Termin je obrisan ili je već započeo");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void potvrdiAdmin(Long id) {
+        var termin = zakljucajTerminRezervacije(id);
+        var rezervacija = getRezervacija(id);
+        provjeriAktivanTermin(termin);
+        if (rezervacija.getStatus() != Status.ZAHTJEV) {
+            throw new IllegalStateException("Potvrditi se može samo zahtjev na čekanju");
+        }
+        if (rezervacija.getBrojMjesta() > terminService.dohvatiBrojSlobodnihMjesta(termin)) {
+            throw new IllegalStateException("Nema dovoljno slobodnih mjesta za potvrdu zahtjeva");
+        }
+        rezervacija.setStatus(Status.POTVRDENO);
+        mailService.posaljiPotvrduRezervacije(rezervacija);
+    }
+
+    @Override
+    @Transactional
+    public void otkaziAdmin(Long id) {
+        zakljucajTerminRezervacije(id);
+        otkaziRezervaciju(getRezervacija(id));
+    }
+
     @Override
     @Transactional
     public void otkazi(Long id, Long korisnikId) {
-        var rezervacija = getRezervacija(id);
-        var korisnik = korisnikService.getKorisnik(korisnikId);
-        if (!rezervacija.getKorisnik().equals(korisnik)) {
-            throw new IllegalArgumentException("Rezervacija ne pripada korisniku");
-        }
-        if (rezervacija.getStatus().equals(Status.OTKAZANO)) {
-            throw new IllegalStateException("Rezervacija je već otkazana");
-        }
-        if (rezervacija.getStatus().equals(Status.REALIZIRANO)) {
-            throw new IllegalStateException("Rezervacija je već realizirana");
+        zakljucajTerminRezervacije(id);
+        otkaziRezervaciju(dohvatiRezervaciju(id, korisnikId));
+    }
+
+    private void otkaziRezervaciju(Rezervacija rezervacija) {
+        var termin = rezervacija.getTermin();
+        provjeriAktivanTermin(termin);
+        if (rezervacija.getStatus() != Status.ZAHTJEV && rezervacija.getStatus() != Status.POTVRDENO) {
+            throw new IllegalStateException("Rezervacija je već otkazana ili realizirana");
         }
 
         boolean oslobadaMjesta = rezervacija.getStatus() == Status.POTVRDENO;
@@ -122,7 +159,6 @@ public class RezervacijaServiceImpl implements RezervacijaService {
 
         if (oslobadaMjesta) {
             rezervacijaRepository.flush();
-            var termin = rezervacija.getTermin();
             int slobodnaMjesta = terminService.dohvatiBrojSlobodnihMjesta(termin);
 
             if (slobodnaMjesta > 0) {
@@ -133,14 +169,12 @@ public class RezervacijaServiceImpl implements RezervacijaService {
         mailService.posaljiOtkazivanjeRezervacije(rezervacija);
     }
 
-    @Override
-    @Transactional
-    public void potvrdiZahtjeve(Long terminId, Integer brojMjesta) {
+    private void potvrdiZahtjeve(Long terminId, int brojMjesta) {
         List<Rezervacija> rezervacije = rezervacijaRepository.dohvatiZahtjeveZaTermin(terminId);
         List<Rezervacija> potvrdeneRezervacije = new ArrayList<>();
         for (Rezervacija rezervacija : rezervacije) {
             if (rezervacija.getBrojMjesta() <= brojMjesta) {
-                rezervacijaRepository.potvrdi(rezervacija);
+                rezervacija.setStatus(Status.POTVRDENO);
                 potvrdeneRezervacije.add(rezervacija);
                 brojMjesta -= rezervacija.getBrojMjesta();
             }
@@ -171,5 +205,29 @@ public class RezervacijaServiceImpl implements RezervacijaService {
     public List<Rezervacija> dohvatiSveKorisnikoveRezervacije(Long korisnikId) {
         var korisnik = korisnikService.getKorisnik(korisnikId);
         return rezervacijaRepository.findByKorisnik(korisnik);
+    }
+
+    @Transactional
+    @Override
+    public void realiziraj(Long id) {
+        var termin = zakljucajTerminRezervacije(id);
+        var rezervacija = getRezervacija(id);
+
+        if (rezervacija.getStatus() != Status.POTVRDENO) {
+            throw new IllegalStateException("Rezervacija nije potvrdena.");
+        }
+
+        if (termin.getDatumVrijeme().plusMinutes(termin.getTrajanjeMinuta()).isAfter(
+                LocalDateTime.now())) {
+            throw new IllegalStateException("Termin jos nije zavrsio.");
+        }
+
+        rezervacija.setStatus(Status.REALIZIRANO);
+        rezervacijaRepository.save(rezervacija);
+    }
+
+    @Override
+    public List<Rezervacija> pretraziRezervacije(Long izletId, Long terminId, Status status) {
+        return rezervacijaRepository.pretrazi(izletId, terminId, status);
     }
 }

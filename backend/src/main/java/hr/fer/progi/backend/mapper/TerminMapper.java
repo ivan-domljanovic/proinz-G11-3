@@ -6,7 +6,7 @@ import hr.fer.progi.backend.model.Termin;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = {TerminMapperHelper.class})
+@Mapper(componentModel = "spring", uses = {TerminMapperHelper.class, VodicMapper.class})
 public interface TerminMapper {
 
     @Mapping(target = "brojSlobodnihMjesta", source = "termin", qualifiedByName = "brojSlobodnihMjesta")

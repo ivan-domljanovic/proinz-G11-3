@@ -42,6 +42,9 @@ public class SecurityConfig {
                                 .requestMatchers("/oauth2/authorization/**",
                                         "/login/oauth2/code/**").permitAll()
 
+                                .requestMatchers(HttpMethod.GET, "/api/izleti/moji", "/api/vodici")
+                                .hasAnyRole(Uloga.ADMINISTRATOR.name(), Uloga.ORGANIZATOR.name())
+
                                 .requestMatchers(HttpMethod.GET, "/api/izleti",
                                         "/api/izleti/**", "/api/vodici/*/recenzije").permitAll()
 
@@ -57,7 +60,8 @@ public class SecurityConfig {
                                         "/api/izleti", "/api/izleti/**",
                                         "/api/resursi", "/api/resursi/**",
                                         "/api/atrakcije", "/api/atrakcije/**",
-                                        "/api/dodatne-usluge", "/api/dodatne-usluge/**").hasAnyRole(
+                                        "/api/dodatne-usluge", "/api/dodatne-usluge/**",
+                                        "/api/statistika/**").hasAnyRole(
                                         Uloga.ADMINISTRATOR.name(),
                                         Uloga.ORGANIZATOR.name())
 
@@ -83,21 +87,5 @@ public class SecurityConfig {
                                         HttpStatus.NO_CONTENT.value()))
                 );
         return http.build();
-    }
-
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource(
-        @Value("${app.cors.allowed-origin}") String origin) {
-        CorsConfiguration config = new CorsConfiguration();
-        String allowedOrigin = origin.endsWith("/")
-                ? origin.substring(0, origin.length() - 1)
-                : origin;
-        config.setAllowedOrigins(List.of(allowedOrigin));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
-        return source;
     }
 }

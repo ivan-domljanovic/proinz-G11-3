@@ -135,6 +135,17 @@ const assert = require('assert');
 
 </details>
 
+### Ručne provjere administracije izleta i termina
+
+| Zahtjev | Koraci | Očekivani rezultat |
+| --- | --- | --- |
+| F-009, F-010 | Pronaći probni izlet po ID-u, otvoriti **Uredi** pa **Uredi termine**. Obrisati probni termin i kliknuti **Osvježi**. | Prikazuju se samo termini tog izleta. Obrisani termin ostaje uklonjen, a poruka o brisanju nestaje. |
+| F-010 | Otvoriti termin sa zauzetim mjestima te upisati kapacitet manji od zauzetog broja. | Obrazac označava kapacitet, prikazuje najmanju dopuštenu vrijednost i odbija spremanje. |
+| F-013 | Na probnom terminu bez dovoljno vodiča pregledati upozorenja, dodati vodiče do potrebnog broja, spremiti i ponovno otvoriti termin nakon osvježavanja. | Dodjela je spremljena, **+** je onemogućen na granici, a obrub izleta nestaje kad su popunjeni svi njegovi termini. |
+| F-013 | Istog probnog vodiča odabrati za dva vremenski preklapajuća termina. | Poslužitelj odbija drugu dodjelu, a obrazac zadržava odabrane vodiče i prikazuje poruku. |
+
+Ishod ovih ručnih scenarija treba zabilježiti nakon izvođenja.
+
 ## 5.3 Provedena ispitivanja i rezultati
 
 **Cilj:** Navesti reviziju aplikacije, okruženje i dokaze potrebne za tumačenje stvarnih rezultata u tablici ispitnih slučajeva. Dodajte kratak zapis izvođenja kada te podatke nije moguće jasno prenijeti poveznicom na kod ispitivanja ili CI izvođenje.

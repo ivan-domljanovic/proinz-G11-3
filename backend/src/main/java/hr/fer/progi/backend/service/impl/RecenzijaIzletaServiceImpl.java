@@ -8,6 +8,7 @@ import hr.fer.progi.backend.exception.RecenzijaAlreadyExistsException;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.model.RecenzijaIzleta;
 import hr.fer.progi.backend.repository.RecenzijaIzletaRepository;
+import hr.fer.progi.backend.service.IzletService;
 import hr.fer.progi.backend.service.RecenzijaIzletaService;
 import hr.fer.progi.backend.service.RezervacijaService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,12 @@ public class RecenzijaIzletaServiceImpl implements RecenzijaIzletaService {
 
     private final RecenzijaIzletaRepository recenzijaIzletaRepository;
     private final RezervacijaService rezervacijaService;
+    private final IzletService izletService;
+
+    @Override
+    public List<RecenzijaIzleta> dohvatiMojeRecenzije(Long korisnikId) {
+        return recenzijaIzletaRepository.findAllByRezervacija_Korisnik_Id(korisnikId);
+    }
 
     @Override
     public RecenzijaIzleta getRecenzija(Long id) {
@@ -32,6 +39,7 @@ public class RecenzijaIzletaServiceImpl implements RecenzijaIzletaService {
 
     @Override
     public List<RecenzijaIzleta> dohvatiSveRecenzijeIzleta(Long izletId) {
+        izletService.getIzlet(izletId);
         return recenzijaIzletaRepository.findByRezervacija_Termin_Izlet_Id(izletId);
     }
 

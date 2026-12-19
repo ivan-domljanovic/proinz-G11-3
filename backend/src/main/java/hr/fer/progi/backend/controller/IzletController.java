@@ -9,12 +9,14 @@ import hr.fer.progi.backend.dto.response.TerminResponse;
 import hr.fer.progi.backend.mapper.IzletMapper;
 import hr.fer.progi.backend.mapper.RecenzijaIzletaMapper;
 import hr.fer.progi.backend.mapper.TerminMapper;
+import hr.fer.progi.backend.security.AppOidcUser;
 import hr.fer.progi.backend.service.IzletService;
 import hr.fer.progi.backend.service.RecenzijaIzletaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,6 +47,13 @@ public class IzletController {
         );
     }
 
+    @GetMapping("/moji")
+    public ResponseEntity<List<IzletDetailResponse>> dohvatiMojeIzlete(
+            @AuthenticationPrincipal AppOidcUser user) {
+        var izleti = izletService.dohvatiMojeIzlete(user.getUserId());
+        return ResponseEntity.ok(izleti.stream().map(izletMapper::toResponse).toList());
+    }
+
     // todo: dodat filtriranje u url-u
     @GetMapping("/{id}")
     public ResponseEntity<IzletDetailResponse> detaljiOdredenogIzleta(@PathVariable("id") Long id) {
@@ -54,22 +63,26 @@ public class IzletController {
 
     @PostMapping("")
     public ResponseEntity<IzletDetailResponse> kreirajIzlet(
-            @Valid @RequestBody IzletCreateRequest request) {
-        var data = izletService.kreirajIzlet(request);
+            @Valid @RequestBody IzletCreateRequest request,
+            @AuthenticationPrincipal AppOidcUser user) {
+        var data = izletService.kreirajIzlet(request, user.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(izletMapper.toResponse(data));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> obrisiIzlet(@PathVariable Long id) {
-        izletService.obrisiIzlet(id);
+    public ResponseEntity<Void> obrisiIzlet(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AppOidcUser user) {
+        izletService.obrisiIzlet(id, user.getUserId());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}")
-    public ResponseEntity<IzletDetailResponse> azurirajIzlet(@PathVariable Long id,
-                                                             @Valid @RequestBody
-                                                             IzletUpdateRequest request) {
-        var data = izletService.azurirajIzlet(id, request);
+    public ResponseEntity<IzletDetailResponse> azurirajIzlet(
+            @PathVariable Long id,
+            @Valid @RequestBody IzletUpdateRequest request,
+            @AuthenticationPrincipal AppOidcUser user) {
+        var data = izletService.azurirajIzlet(id, request, user.getUserId());
         return ResponseEntity.ok(izletMapper.toResponse(data));
     }
 

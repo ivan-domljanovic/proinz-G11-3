@@ -1,0 +1,114 @@
+/* recenzije */
+
+.zvjezdice {
+  display: inline-flex;
+  gap: 2px;
+  line-height: 1;
+}
+
+.zvjezdice .puna {
+  color: #203b32;              
+}
+
+.zvjezdice .prazna {
+  color: #d5dfcf;              
+}
+
+.zvjezdice-mala {
+  font-size: 0.95rem;
+}
+
+.zvjezdice-velika {
+  font-size: 1.9rem;
+  gap: 4px;
+}
+
+.recenzije-sazetak {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+
+.recenzije-sazetak p {
+  margin: 0;
+  color: #647268;
+}
+
+.recenzije-sazetak strong {
+  color: #203b32;
+  font-size: 1.05rem;
+}
+
+.recenzije-popis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 28px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recenzija-kartica {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.recenzija-autor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recenzija-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e3ecdd;
+  color: #203b32;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.recenzija-ime {
+  margin: 0;
+  font-weight: 600;
+  color: #203b32;
+}
+
+.recenzija-datum {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #647268;
+}
+
+.recenzija-komentar {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  color: #203b32;
+  line-height: 1.5;
+}
+
+.recenzije .gumb-sporedni {
+  margin-top: 24px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #203b32;
+  border-radius: 10px;
+  background: #fff;
+  color: #203b32;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recenzije .gumb-sporedni:hover {
+  background: #f0f4ec;
+}

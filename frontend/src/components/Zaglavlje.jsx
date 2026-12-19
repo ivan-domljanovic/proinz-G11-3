@@ -67,8 +67,11 @@ export default function Zaglavlje() {
         </Link>
         <nav className="glavni-izbornik" aria-label="Glavni izbornik">
           <Link to="/">Izleti</Link>
-          <Link to="/moje-rezervacije">Moje rezervacije</Link>
-          {korisnik?.uluge?.includes("ADMINISTRATOR") && (
+          <Link to="/moj-racun/rezervacije">Moje rezervacije</Link>
+          {korisnik?.uloge?.includes("ORGANIZATOR") && (
+              <Link to="/organizator/izleti">Moji izleti</Link>
+          )}
+          {korisnik?.uloge?.includes("ADMINISTRATOR") && (
               <Link to="/administracija/izleti">
                 Administracija
               </Link>
@@ -80,31 +83,25 @@ export default function Zaglavlje() {
             Provjera prijave...
           </span>
         ) : korisnik ? (
-          <div
-            className="prijavljeni-korisnik"
-            aria-label="Prijavljeni korisnik"
-          >
-            {korisnik.picture && !greskaSlike ? (
-              <img
-                className="korisnik-avatar"
-                src={korisnik.picture}
-                alt=""
-                referrerPolicy="no-referrer"
-                onError={() => setGreskaSlike(true)}
-              />
-            ) : (
-              <span
-                className="korisnik-avatar korisnik-inicijal"
-                aria-hidden="true"
-              >
-                {(korisnik.ime || korisnik.email || "K")
-                  .slice(0, 1)
-                  .toUpperCase()}
+          <div className="prijavljeni-korisnik" aria-label="Prijavljeni korisnik">
+            <Link className="korisnik-poveznica" to="/moj-racun">
+              {korisnik.picture && !greskaSlike ? (
+                <img
+                  className="korisnik-avatar"
+                  src={korisnik.picture}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setGreskaSlike(true)}
+                />
+              ) : (
+                <span className="korisnik-avatar korisnik-inicijal" aria-hidden="true">
+                  {(korisnik.ime || korisnik.email || "K").slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span className="korisnik-ime">
+                {korisnik.ime || korisnik.email || "Korisnik"}
               </span>
-            )}
-            <span className="korisnik-ime">
-              {korisnik.ime || korisnik.email || "Korisnik"}
-            </span>
+            </Link>
             <button
                 type="button"
                 className="gumb-natrag"

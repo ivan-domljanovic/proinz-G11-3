@@ -19,11 +19,18 @@ public class Izlet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organizator_id", nullable = false)
+    private Korisnik organizator;
+
     private String naziv;
     private String opis;
     private String kategorijaAktivnosti;
 
     private String lokacija;
+
+    @Column(nullable = false)
+    private boolean obrisan = false;
 
     @ManyToMany(fetch = FetchType.EAGER)
     private List<Atrakcija> atrakcije;
@@ -31,7 +38,7 @@ public class Izlet {
     @ManyToMany(fetch = FetchType.EAGER)
     private List<DodatnaUsluga> dodatneUsluge;
 
-    @OneToMany(mappedBy = "izlet")
+    @OneToMany(mappedBy = "izlet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Termin> termini;
 
     public Izlet(String naziv, String opis, String kategorijaAktivnosti, String lokacija,

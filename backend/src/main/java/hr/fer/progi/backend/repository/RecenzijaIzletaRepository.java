@@ -9,4 +9,6 @@ public interface RecenzijaIzletaRepository extends JpaRepository<RecenzijaIzleta
     List<RecenzijaIzleta> findByRezervacija_Termin_Izlet_Id(Long rezervacijaTerminIzletId);
 
     boolean existsByRezervacija_Id(Long rezervacijaId);
+
+    List<RecenzijaIzleta> findAllByRezervacija_Korisnik_Id(Long rezervacijaKorisnikId);
 }

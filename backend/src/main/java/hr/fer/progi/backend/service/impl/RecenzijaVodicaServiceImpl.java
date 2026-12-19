@@ -28,6 +28,11 @@ public class RecenzijaVodicaServiceImpl implements RecenzijaVodicaService {
     private final KorisnikService korisnikService;
 
     @Override
+    public List<RecenzijaVodica> dohvatiMojeRecenzije(Long korisnikId) {
+        return recenzijaVodicaRepository.findAllByRezervacija_Korisnik_Id(korisnikId);
+    }
+
+    @Override
     public RecenzijaVodica getRecenzija(Long id) {
         return recenzijaVodicaRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Recenzija s tim id ne postoji"));

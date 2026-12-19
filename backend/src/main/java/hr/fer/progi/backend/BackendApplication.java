@@ -46,6 +46,7 @@ public class BackendApplication {
                     terminResursRepository.count() > 0 ||
                     recenzijaIzletaRepository.count() > 0 ||
                     recenzijaVodicaRepository.count() > 0) {
+                dodajProbneVodice(korisnikRepository);
                 System.out.println("VEC IMA NESTO U BAZI");
                 return;
             }
@@ -85,6 +86,7 @@ public class BackendApplication {
             drugiVodic.setSub("dummy-vodic-petra");
             drugiVodic.setUloge(Set.of(Uloga.KORISNIK, Uloga.VODIC));
             drugiVodic = korisnikRepository.save(drugiVodic);
+            dodajProbneVodice(korisnikRepository);
 
             Atrakcija sljeme = new Atrakcija();
             sljeme.setNaziv("Sljeme");
@@ -137,6 +139,7 @@ public class BackendApplication {
                     List.of(sljeme, medvedgrad),
                     List.of(rucak)
             );
+            medvednicaIzlet.setOrganizator(administrator);
             medvednicaIzlet = izletRepository.save(medvednicaIzlet);
 
             Izlet plitviceIzlet = new Izlet(
@@ -147,6 +150,7 @@ public class BackendApplication {
                     List.of(plitvice),
                     List.of(rucak, prijevoz)
             );
+            plitviceIzlet.setOrganizator(administrator);
             plitviceIzlet = izletRepository.save(plitviceIzlet);
 
             LocalDateTime sada = LocalDateTime.now();
@@ -156,7 +160,7 @@ public class BackendApplication {
                     sada.toLocalDate().plusDays(7).atTime(9, 0)
             );
             medvednicaTermin.setKapacitet(20);
-            medvednicaTermin.setPotrebanBrojVodica(1);
+            medvednicaTermin.setPotrebanBrojVodica(2);
             medvednicaTermin.setTrajanjeMinuta(300);
             medvednicaTermin.setMjestoPolaska("Autobusni kolodvor Zagreb");
             medvednicaTermin.setCijena(50.0);
@@ -169,7 +173,7 @@ public class BackendApplication {
                     sada.toLocalDate().plusDays(14).atTime(7, 0)
             );
             plitviceTermin.setKapacitet(30);
-            plitviceTermin.setPotrebanBrojVodica(1);
+            plitviceTermin.setPotrebanBrojVodica(3);
             plitviceTermin.setTrajanjeMinuta(600);
             plitviceTermin.setMjestoPolaska("Autobusni kolodvor Zagreb");
             plitviceTermin.setCijena(80.0);
@@ -187,7 +191,7 @@ public class BackendApplication {
             medvednicaUskoro.setKapacitet(20);
             medvednicaUskoro.setMjestoPolaska("Autobusni kolodvor Zagreb");
             medvednicaUskoro.setCijena(50.0);
-            medvednicaUskoro.setPotrebanBrojVodica(1);
+            medvednicaUskoro.setPotrebanBrojVodica(3);
             medvednicaUskoro.setTrajanjeMinuta(300);
             medvednicaUskoro.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaUskoro);
@@ -202,7 +206,7 @@ public class BackendApplication {
             medvednicaKasnije.setKapacitet(15);
             medvednicaKasnije.setMjestoPolaska("Tunel Sljeme");
             medvednicaKasnije.setCijena(45.0);
-            medvednicaKasnije.setPotrebanBrojVodica(1);
+            medvednicaKasnije.setPotrebanBrojVodica(2);
             medvednicaKasnije.setTrajanjeMinuta(300);
             medvednicaKasnije.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaKasnije);
@@ -217,7 +221,7 @@ public class BackendApplication {
             medvednicaProsli.setKapacitet(20);
             medvednicaProsli.setMjestoPolaska("Lisinski");
             medvednicaProsli.setCijena(48.0);
-            medvednicaProsli.setPotrebanBrojVodica(1);
+            medvednicaProsli.setPotrebanBrojVodica(2);
             medvednicaProsli.setTrajanjeMinuta(300);
             medvednicaProsli.setVodici(Set.of(vodic));
             terminRepository.save(medvednicaProsli);
@@ -302,5 +306,27 @@ public class BackendApplication {
 
             System.out.println("Dummy podaci uspješno spremljeni.");
         };
+    }
+    private void dodajProbneVodice(KorisnikRepository korisnikRepository) {
+        var vodici = List.of(
+                List.of("Luka", "Kovač", "luka"),
+                List.of("Mia", "Horvat", "mia"),
+                List.of("Ivan", "Babić", "ivan"),
+                List.of("Sara", "Novak", "sara"),
+                List.of("Filip", "Marić", "filip")
+        );
+
+        for (var podaci : vodici) {
+            String sub = "dummy-vodic-" + podaci.get(2);
+            if (korisnikRepository.findBySub(sub).isEmpty()) {
+                Korisnik vodic = new Korisnik();
+                vodic.setIme(podaci.get(0));
+                vodic.setPrezime(podaci.get(1));
+                vodic.setEmail(sub + "@example.com");
+                vodic.setSub(sub);
+                vodic.setUloge(Set.of(Uloga.KORISNIK, Uloga.VODIC));
+                korisnikRepository.save(vodic);
+            }
+        }
     }
 }

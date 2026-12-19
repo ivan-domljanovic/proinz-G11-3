@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 
@@ -30,6 +32,7 @@ public class RecenzijaIzleta {
 
     @OneToOne
     @JoinColumn(name = "rezervacija_id", unique = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Rezervacija rezervacija;
 
     public RecenzijaIzleta(Integer ocjena, String komentar, LocalDateTime datumRecenzije,

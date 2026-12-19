@@ -3,7 +3,10 @@ package hr.fer.progi.backend.service.impl;
 import hr.fer.progi.backend.dto.request.IzletCreateRequest;
 import hr.fer.progi.backend.dto.request.IzletSearchRequest;
 import hr.fer.progi.backend.dto.request.IzletUpdateRequest;
+import hr.fer.progi.backend.dto.response.IzletStatistikaResponse;
 import hr.fer.progi.backend.enums.Status;
+import hr.fer.progi.backend.enums.Uloga;
+import hr.fer.progi.backend.exception.ForbiddenOperationException;
 import hr.fer.progi.backend.exception.ResourceNotFoundException;
 import hr.fer.progi.backend.model.Izlet;
 import hr.fer.progi.backend.model.Termin;
@@ -12,6 +15,7 @@ import hr.fer.progi.backend.repository.DodatnaUslugaRepository;
 import hr.fer.progi.backend.repository.IzletRepository;
 import hr.fer.progi.backend.repository.TerminRepository;
 import hr.fer.progi.backend.service.IzletService;
+import hr.fer.progi.backend.service.KorisnikService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,25 +31,58 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class IzletServiceImpl implements IzletService {
 
+    private final KorisnikService korisnikService;
     private final IzletRepository izletRepository;
     private final AtrakcijaRepository atrakcijaRepository;
     private final DodatnaUslugaRepository dodatnaUslugaRepository;
     private final TerminRepository terminRepository;
 
     @Override
+    public Izlet getIzletForUpdate(Long id, Long korisnikId) {
+        var izlet = izletRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Izlet s tim id ne postoji"));
+        provjeriOrganizatora(izlet, korisnikId);
+        return izlet;
+    }
+
+    @Override
+    public void provjeriOrganizatora(Izlet izlet, Long korisnikId) {
+        var korisnik = korisnikService.getKorisnik(korisnikId);
+        if (!korisnik.getUloge().contains(Uloga.ADMINISTRATOR)
+                && !izlet.getOrganizator().getId().equals(korisnikId)) {
+            throw new ForbiddenOperationException("Niste organizator izleta");
+        }
+    }
+
+    @Override
     public Izlet getIzlet(Long id) {
-        return izletRepository.findById(id).orElseThrow(
+        return izletRepository.findByIdAndObrisanFalse(id).orElseThrow(
                 () -> new ResourceNotFoundException("Izlet s tim id ne postoji"));
     }
 
     @Override
-    public List<Izlet> dohvatiSveIzlete() {
-        return izletRepository.findAll();
+    public List<Izlet> dohvatiMojeIzlete(Long korisnikId) {
+        var korisnik = korisnikService.getKorisnik(korisnikId);
+        return korisnik.getUloge().contains(Uloga.ADMINISTRATOR)
+                ? izletRepository.findAllByObrisanFalse()
+                : izletRepository.findAllByOrganizator_IdAndObrisanFalse(korisnikId);
     }
 
     @Override
     @Transactional
-    public Izlet kreirajIzlet(IzletCreateRequest request) {
+    public Izlet kreirajIzlet(IzletCreateRequest request, Long korisnikId) {
+        var organizator = korisnikService.getKorisnik(korisnikId);
+        if (request.organizatorId() != null && !request.organizatorId().equals(korisnikId)) {
+            if (!organizator.getUloge().contains(Uloga.ADMINISTRATOR)) {
+                throw new ForbiddenOperationException("Samo administrator može odabrati drugog organizatora");
+            }
+            organizator = korisnikService.getKorisnik(request.organizatorId());
+            if (!organizator.getUloge().contains(Uloga.ORGANIZATOR)) {
+                throw new IllegalArgumentException("Odabrani korisnik nema ulogu organizatora");
+            }
+        }
+
         var atrakcije = atrakcijaRepository.findAllById(request.atrakcije());
         var dodatneUsluge = dodatnaUslugaRepository.findAllById(request.dodatneUsluge());
 
@@ -61,23 +98,27 @@ public class IzletServiceImpl implements IzletService {
                 request.lokacija(), atrakcije,
                 dodatneUsluge);
 
+        izlet.setOrganizator(organizator);
         return izletRepository.save(izlet);
     }
 
     @Override
     @Transactional
-    public void obrisiIzlet(Long id) {
-        if (!izletRepository.existsById(id))
-            throw new ResourceNotFoundException("Izlet s tim id ne postoji");
-        izletRepository.deleteById(id);
+    public void obrisiIzlet(Long id, Long korisnikId) {
+
+        var izlet = getIzletForUpdate(id, korisnikId);
+        izlet.setObrisan(true);
+        terminRepository.findAllByIzletIdForUpdate(id)
+                .forEach(Termin::obrisi);
+        //todo: poslati email korisnicima koji su rezervirali termin izleta koji se briše
     }
 
     @Override
     @Transactional
     public Izlet azurirajIzlet(
-            Long id, IzletUpdateRequest request) {
+            Long id, IzletUpdateRequest request, Long korisnikId) {
 
-        var izlet = getIzlet(id);
+        var izlet = getIzletForUpdate(id, korisnikId);
 
         izlet.setNaziv(request.naziv());
         izlet.setOpis(request.opis());
@@ -102,10 +143,10 @@ public class IzletServiceImpl implements IzletService {
 
     @Override
     public List<Termin> dohvatiTermineIzleta(Long id) {
-        if (!izletRepository.existsById(id))
+        if (!izletRepository.existsByIdAndObrisanFalse(id))
             throw new ResourceNotFoundException("Izlet s tim id ne postoji");
 
-        return terminRepository.findAllByIzlet_Id(id);
+        return terminRepository.findAllByIzlet_IdAndObrisanFalse(id);
     }
 
     @Override
@@ -153,5 +194,18 @@ public class IzletServiceImpl implements IzletService {
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
+    }
+
+    @Override
+    public IzletStatistikaResponse dohvatiStatistikuIzleta(Long id) {
+        var izlet = izletRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Izlet s tim id ne postoji"));
+        return izletRepository.dohvatiStatistikuIzleta(izlet);
+    }
+
+    @Override
+    public List<IzletStatistikaResponse> dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno() {
+        return izletRepository.dohvatiStatistikuSvihIzletaSortiranoPoPopularnostiSilazno();
     }
 }
